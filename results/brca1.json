@@ -1,0 +1,185 @@
+{
+  "target_symbol": "BRCA1",
+  "target_ensembl_id": "ENSG00000012048",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.9575689573935611,
+    "raw_value": 0.8394275088487727,
+    "metadata": {
+      "ensembl_id": "ENSG00000012048",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "BRCA1"
+    },
+    "retrieved_at": "2026-03-14T10:29:45.987975",
+    "top_disease_id": "MONDO_0007254",
+    "top_disease_name": "breast cancer",
+    "top_disease_score": 0.8394275088487727,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0007254",
+        "disease_name": "breast cancer",
+        "score": 0.8394275088487727
+      },
+      {
+        "disease_id": "Orphanet_145",
+        "disease_name": "Hereditary breast and ovarian cancer syndrome",
+        "score": 0.8278518843486086
+      },
+      {
+        "disease_id": "MONDO_0054748",
+        "disease_name": "Fanconi anemia, complementation group S",
+        "score": 0.8205739003859829
+      },
+      {
+        "disease_id": "MONDO_0008170",
+        "disease_name": "ovarian cancer",
+        "score": 0.8106524268428837
+      },
+      {
+        "disease_id": "MONDO_0011450",
+        "disease_name": "breast-ovarian cancer, familial, susceptibility to, 1",
+        "score": 0.8021658262404365
+      },
+      {
+        "disease_id": "EFO_0003869",
+        "disease_name": "breast neoplasm",
+        "score": 0.7994455238048319
+      },
+      {
+        "disease_id": "EFO_0003893",
+        "disease_name": "ovarian neoplasm",
+        "score": 0.790907097217181
+      },
+      {
+        "disease_id": "MONDO_0004992",
+        "disease_name": "cancer",
+        "score": 0.7547381420480244
+      },
+      {
+        "disease_id": "EFO_0000305",
+        "disease_name": "breast carcinoma",
+        "score": 0.7431131869124342
+      },
+      {
+        "disease_id": "EFO_0009044",
+        "disease_name": "Fanconi anemia complementation group A",
+        "score": 0.715923796034519
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.7,
+    "raw_value": 0.7,
+    "metadata": {
+      "raw_tdl": "Tchem",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-03-14T10:29:46.431460",
+    "development_level": "Tchem",
+    "protein_name": "Breast cancer type 1 susceptibility protein",
+    "n_ligands": 4,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.25750421585160205,
+    "raw_value": 0.2575,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "BRCA1"
+    },
+    "retrieved_at": "2026-03-14T10:29:45.427006",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 509,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.4292,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.8737718574348614,
+    "raw_value": 23380.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-03-14T10:29:49.250598",
+    "n_publications": 23380,
+    "pmids": [
+      "29687286",
+      "38777539",
+      "38421676",
+      "38030749",
+      "28884397",
+      "20400477",
+      "36942145",
+      "34577828",
+      "40247739",
+      "36600087"
+    ],
+    "query_used": "BRCA1[Gene] AND cancer",
+    "top_concepts": [
+      "Breast cancer",
+      "Ovarian cancer",
+      "Mutation",
+      "Oncology",
+      "Gynecology",
+      "Genetics",
+      "Germline mutation",
+      "Confidence interval"
+    ],
+    "cancer_types_mentioned": [
+      "Breast cancer",
+      "Ovarian cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "aggregate_score": 0.6835,
+  "score_breakdown": {
+    "genetic_evidence": 0.35,
+    "druggability_evidence": 0.2,
+    "dependency_evidence": 0.3,
+    "literature_evidence": 0.15
+  },
+  "explanation": {
+    "target_symbol": "BRCA1",
+    "overall_assessment": "BRCA1 is a high-confidence therapeutic target (aggregate score: 0.683), supported primarily by Open Targets evidence (score: 0.35).",
+    "confidence_level": "high",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: breast cancer (score 0.839). Score=0.958 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tchem — active chemical compounds are known. 4 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.700.",
+      "depmap": "Dependent in 509/1186 cancer cell lines (42.9%). Score=0.258.",
+      "pubmed": "23,380 publications — landmark gene in the field. Literature predominantly covers: Breast cancer, Ovarian cancer. Score=0.874."
+    },
+    "supporting_evidence": [
+      "Genetic association: breast cancer (Open Targets score: 0.839)",
+      "Disease breadth: associated with 10 diseases — breast cancer (0.84), Hereditary breast and ovarian cancer syndrome (0.83), Fanconi anemia, complementation group S (0.82)",
+      "Druggability: PHAROS level Tchem — 0 drugs, 4 ligands",
+      "Protein: Breast cancer type 1 susceptibility protein",
+      "Cancer dependency: essential in 509/1186 cell lines (42.9%)",
+      "Literature: 23,380 PubMed publications (query: BRCA1[Gene] AND cancer)",
+      "Key concepts in literature: Breast cancer, Ovarian cancer, Mutation, Oncology"
+    ],
+    "caveats": [],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: breast cancer (0.84), Hereditary breast and ovarian cancer syndrome (0.83), Fanconi anemia, complementation group S (0.82), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-03-14T10:29:45.167269",
+  "completed_at": "2026-03-14T10:29:49.254718Z",
+  "metadata": {}
+}
