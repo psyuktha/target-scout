@@ -11,7 +11,7 @@
       "breadth_bonus": 0.1181,
       "symbol_verified": "TP53"
     },
-    "retrieved_at": "2026-03-25T02:42:25.477225",
+    "retrieved_at": "2026-03-25T03:26:30.358977",
     "top_disease_id": "MONDO_0018875",
     "top_disease_name": "Li-Fraumeni syndrome",
     "top_disease_score": 0.876069213988417,
@@ -79,7 +79,7 @@
       "drug_bonus": 0.0,
       "disease_bonus": 0.0
     },
-    "retrieved_at": "2026-03-25T02:42:25.831385",
+    "retrieved_at": "2026-03-25T03:26:30.691618",
     "development_level": "Tchem",
     "protein_name": "Cellular tumor antigen p53",
     "n_ligands": 14,
@@ -97,7 +97,7 @@
       "dataset": "DependencyEnum.Chronos_Combined",
       "gene_column_value": "TP53"
     },
-    "retrieved_at": "2026-03-25T02:42:24.629759",
+    "retrieved_at": "2026-03-25T03:26:29.915476",
     "dataset": "DependencyEnum.Chronos_Combined",
     "n_dependent_lines": 5,
     "n_total_lines": 1186,
@@ -116,7 +116,7 @@
       "openalex_papers_analyzed": 10,
       "log_ceiling": 11.51293546492023
     },
-    "retrieved_at": "2026-03-25T02:42:28.513680",
+    "retrieved_at": "2026-03-25T03:26:33.023290",
     "n_publications": 32841,
     "pmids": [
       "30224644",
@@ -148,25 +148,35 @@
     "n_papers_analyzed": 0,
     "summary": null
   },
-  "aggregate_score": 0.6242,
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.9601,
   "score_breakdown": {
-    "genetic_evidence": 0.35,
-    "druggability_evidence": 0.2,
-    "dependency_evidence": 0.3,
-    "literature_evidence": 0.15
+    "genetic_evidence": 0.9942,
+    "druggability_evidence": 0.7,
+    "dependency_evidence": 0.9975,
+    "literature_evidence": 0.9033
+  },
+  "scoring_result": {
+    "target_type": "tumor_suppressor",
+    "direct_target": false,
+    "indirect_target": true,
+    "confidence": "high",
+    "biological_score": 0.9601,
+    "actionability_score": 0.3
   },
   "explanation": {
     "target_symbol": "TP53",
-    "overall_assessment": "TP53 is a medium-confidence therapeutic target (aggregate score: 0.624), supported primarily by Open Targets evidence (score: 0.35).",
-    "confidence_level": "medium",
+    "overall_assessment": "TP53 is a high-confidence cancer-associated tumor suppressor (biological score: 0.960), not directly druggable and primarily relevant for indirect targeting strategies, supported primarily by Open Targets evidence (contribution: 0.62), with limited clinical druggability (no approved drugs). Overall therapeutic actionability is limited despite strong biological relevance.",
+    "confidence_level": "high",
     "score_rationale": {
       "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Li-Fraumeni syndrome (score 0.876). Score=0.994 (includes breadth bonus for multi-disease relevance).",
       "pharos": "PHAROS development level Tchem — active chemical compounds are known. 14 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.700.",
-      "depmap": "Dependent in 5/1186 cancer cell lines (0.4%). Score=0.003.",
+      "depmap": "Dependent in 5/1186 cancer cell lines (0.4%). Low dependency is expected for tumor suppressors, which are typically inactivated in cancer. Raw score=0.003.",
       "pubmed": "32,841 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Breast cancer. Score=0.903."
     },
     "supporting_evidence": [
-      "Genetic association: Li-Fraumeni syndrome (Open Targets score: 0.876)",
+      "Genetic association: Hereditary breast cancer (Open Targets score: 0.743)",
       "Disease breadth: associated with 10 diseases — Li-Fraumeni syndrome (0.88), hepatocellular carcinoma (0.80), head and neck squamous cell carcinoma (0.78)",
       "Druggability: PHAROS level Tchem — 0 drugs, 14 ligands",
       "Protein: Cellular tumor antigen p53",
@@ -175,13 +185,20 @@
       "Key concepts in literature: Cancer research, Genetics, Mutation, Gene"
     ],
     "caveats": [
-      "Potential tumor suppressor pattern: TP53 has strong literature evidence (32,841 papers) but weak DepMap signal (0.4% dependent). This is typical of tumor suppressors (e.g. BRCA1, TP53) which are already non-functional in cancer and cannot be targeted directly."
+      "Tumor suppressor biology: TP53 is frequently inactivated in cancer, resulting in low dependency scores. This limits direct drug targeting but enables indirect strategies such as synthetic lethality."
     ],
     "diseases_summary": "Associated with 10 diseases in Open Targets: Li-Fraumeni syndrome (0.88), hepatocellular carcinoma (0.80), head and neck squamous cell carcinoma (0.78), and 7 more."
   },
   "status": "done",
   "errors": [],
-  "created_at": "2026-03-25T02:42:24.331485",
-  "completed_at": "2026-03-25T02:42:28.638919Z",
-  "metadata": {}
+  "created_at": "2026-03-25T03:26:29.658766",
+  "completed_at": "2026-03-25T03:26:33.031174Z",
+  "metadata": {
+    "normalized_weights": {
+      "genetic_evidence": 0.625,
+      "druggability_evidence": 0.0,
+      "dependency_evidence": 0.0,
+      "literature_evidence": 0.375
+    }
+  }
 }

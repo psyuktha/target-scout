@@ -90,6 +90,21 @@ class ScoringAgent:
                 f"Valid keys: {valid_keys}"
             )
 
+    def classify_target(self, bundle: EvidenceBundle) -> str:
+        genetic = bundle.genetic_evidence.score if bundle.genetic_evidence else 0
+        dependency = bundle.dependency_evidence.score if bundle.dependency_evidence else 0
+        druggability = bundle.druggability_evidence.score if bundle.druggability_evidence else 0
+
+        # 🔴 Tumor suppressor pattern (strong genetics + low druggability)
+        if genetic > 0.9 and druggability < 0.8:
+            return "tumor_suppressor"
+
+        # 🟢 Oncogene pattern (dependency-driven)
+        if dependency > 0.3:
+            return "oncogene"
+
+        return "unknown"
+
     def score(self, bundle: EvidenceBundle) -> EvidenceBundle:
         """
         Compute aggregate_score and score_breakdown for a bundle.
@@ -101,9 +116,27 @@ class ScoringAgent:
             bundle: EvidenceBundle with at least one evidence slot filled.
 
         Returns:
-            The same bundle with aggregate_score and score_breakdown set.
+            The same bundle with aggregate_score, score_breakdown, and scoring_result set.
         """
         bundle.status = PipelineStatus.SCORING
+
+        target_type = self.classify_target(bundle)
+
+        if target_type == "oncogene":
+            custom_weights = {
+                "genetic_evidence": 0.35,
+                "dependency_evidence": 0.35,
+                "druggability_evidence": 0.20,
+                "literature_evidence": 0.10,
+            }
+        elif target_type == "tumor_suppressor":
+            custom_weights = {
+                "genetic_evidence": 0.50,
+                "literature_evidence": 0.30,
+                "pathway_actionability": 0.20,
+            }
+        else:
+            custom_weights = self.weights.copy()
 
         # ── Step 1: Find which sources have data ──────────────────────────────
         # Map: evidence slot name → score value (only non-None slots)
@@ -120,28 +153,36 @@ class ScoringAgent:
             if evidence is not None:
                 available[slot_name] = evidence.score
 
+        # Add pathway_actionability if present
+        if bundle.pathway_actionability is not None:
+            available["pathway_actionability"] = bundle.pathway_actionability
+
+        # For tumor suppressors, invert dependency score
+        if target_type == "tumor_suppressor" and "dependency_evidence" in available:
+            available["dependency_evidence"] = 1 - available["dependency_evidence"]
+
         if not available:
             logger.warning(
                 f"[Scoring] {bundle.target_symbol}: No evidence available — "
-                f"cannot compute score. Setting aggregate_score = 0.0"
+                f"cannot compute score. Setting score = 0.0"
             )
             bundle.aggregate_score = 0.0
             bundle.score_breakdown  = {}
             bundle.errors.append("No evidence sources returned data — score is 0.0")
             bundle.status = PipelineStatus.DONE
+            bundle.scoring_result = {
+                "target_type": target_type,
+                "direct_target": False,
+                "indirect_target": False,
+                "confidence": "low",
+                "biological_score": 0.0,
+                "actionability_score": 0.0
+            }
             return bundle
 
         # ── Step 2: Re-normalize weights to available sources only ───────────
-        # Example: if PHAROS is missing, its 0.20 weight is redistributed
-        # proportionally among the other three sources.
-        #
-        # Why re-normalize instead of just ignoring?
-        # If we skip re-normalization, weights sum to 0.80 (not 1.0),
-        # which would make all scores artificially lower for genes that
-        # happen to be absent from one database. That's unfair.
-
         raw_weights = {
-            slot: self.weights.get(slot, 0.0)
+            slot: custom_weights.get(slot, 0.0)
             for slot in available
         }
         total_weight = sum(raw_weights.values())
@@ -165,28 +206,66 @@ class ScoringAgent:
         aggregate = max(0.0, min(1.0, aggregate))
 
         # ── Step 4: Record breakdown ──────────────────────────────────────────
-        # score_breakdown stores each source's raw score (not weighted)
-        # so researchers can see exactly what each database contributed
         bundle.score_breakdown = {
             slot: round(score, 4)
             for slot, score in available.items()
         }
 
-        # Also store what weights were actually used (after re-normalization)
         bundle.metadata = getattr(bundle, "metadata", {})
-        bundle.score_breakdown={
+        bundle.metadata["normalized_weights"] = {
             slot: round(w, 4)
             for slot, w in normalized_weights.items()
         }
 
         bundle.aggregate_score = round(aggregate, 4)
 
+        # Compute confidence
+        def get_confidence(score: float) -> str:
+            if score >= 0.65:
+                return "high"
+            elif score >= 0.35:
+                return "medium"
+            else:
+                return "low"
+
+        confidence = get_confidence(aggregate)
+
+        # Compute actionability_score
+        actionability_score = 0.0
+        if bundle.druggability_evidence:
+            if target_type == "tumor_suppressor":
+                actionability_score = 1 - bundle.druggability_evidence.score
+            else:
+                actionability_score = bundle.druggability_evidence.score
+
+        # Compute direct and indirect
+        direct_target = False
+        indirect_target = False
+        if target_type == "oncogene":
+            direct_target = bundle.dependency_evidence and bundle.dependency_evidence.score > 0.25
+        elif target_type == "tumor_suppressor":
+            indirect_target = True
+
+        result = {
+            "target_type": target_type,
+            "direct_target": direct_target,
+            "indirect_target": indirect_target,
+            "confidence": confidence,
+            "biological_score": bundle.aggregate_score,
+            "actionability_score": round(actionability_score, 4)
+        }
+
+        bundle.scoring_result = result
+
         logger.info(
             f"[Scoring] {bundle.target_symbol}: "
-            f"aggregate={bundle.aggregate_score:.3f} "
-            f"from {len(available)}/4 sources "
-            f"({', '.join(f'{s.split('_')[0]}={v:.3f}'for s, v in available.items())})" )
+            f"biological_score={result['biological_score']:.3f} "
+            f"type={target_type} "
+            f"from {len(available)} sources "
+            f"({', '.join(f'{s.split('_')[0]}={v:.3f}' for s, v in available.items())})"
+        )
 
+        bundle.status = PipelineStatus.DONE
         return bundle
 
     def explain_weights(self) -> str:

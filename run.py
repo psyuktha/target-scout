@@ -42,6 +42,10 @@ def print_bundle_summary(bundle):
           if bundle.aggregate_score is not None
           else "\n  AGGREGATE SCORE:  not computed")
 
+    if bundle.scoring_result:
+        print(f"\n  SCORING RESULT:")
+        print(json.dumps(bundle.scoring_result, indent=4))
+
     breakdown = {k: v for k, v in bundle.score_breakdown.items()
                  if not k.startswith("_")}
     if breakdown:

@@ -11,7 +11,7 @@
       "breadth_bonus": 0.1181,
       "symbol_verified": "KRAS"
     },
-    "retrieved_at": "2026-03-25T02:45:57.053267",
+    "retrieved_at": "2026-03-25T03:29:02.959198",
     "top_disease_id": "MONDO_0012371",
     "top_disease_name": "Noonan syndrome 3",
     "top_disease_score": 0.8263697027313498,
@@ -79,7 +79,7 @@
       "drug_bonus": 0.04,
       "disease_bonus": 0.0
     },
-    "retrieved_at": "2026-03-25T02:45:57.308703",
+    "retrieved_at": "2026-03-25T03:29:03.264991",
     "development_level": "Tclin",
     "protein_name": "GTPase KRas",
     "n_ligands": 221,
@@ -97,7 +97,7 @@
       "dataset": "DependencyEnum.Chronos_Combined",
       "gene_column_value": "KRAS"
     },
-    "retrieved_at": "2026-03-25T02:45:56.520021",
+    "retrieved_at": "2026-03-25T03:29:02.495762",
     "dataset": "DependencyEnum.Chronos_Combined",
     "n_dependent_lines": 619,
     "n_total_lines": 1186,
@@ -116,7 +116,7 @@
       "openalex_papers_analyzed": 10,
       "log_ceiling": 11.51293546492023
     },
-    "retrieved_at": "2026-03-25T02:45:59.531173",
+    "retrieved_at": "2026-03-25T03:29:05.253533",
     "n_publications": 29435,
     "pmids": [
       "38637634",
@@ -148,16 +148,26 @@
     "n_papers_analyzed": 0,
     "summary": null
   },
-  "aggregate_score": 0.7587,
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.7297,
   "score_breakdown": {
-    "genetic_evidence": 0.35,
-    "druggability_evidence": 0.2,
-    "dependency_evidence": 0.3,
-    "literature_evidence": 0.15
+    "genetic_evidence": 0.9445,
+    "druggability_evidence": 1.0,
+    "dependency_evidence": 0.3135,
+    "literature_evidence": 0.8938
+  },
+  "scoring_result": {
+    "target_type": "oncogene",
+    "direct_target": true,
+    "indirect_target": false,
+    "confidence": "high",
+    "biological_score": 0.7297,
+    "actionability_score": 1.0
   },
   "explanation": {
     "target_symbol": "KRAS",
-    "overall_assessment": "KRAS is a high-confidence therapeutic target (aggregate score: 0.759), supported primarily by Open Targets evidence (score: 0.35).",
+    "overall_assessment": "KRAS is a high-confidence therapeutic target (aggregate score: 0.730), supported primarily by Open Targets evidence (contribution: 0.33).",
     "confidence_level": "high",
     "score_rationale": {
       "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Noonan syndrome 3 (score 0.826). Score=0.945 (includes breadth bonus for multi-disease relevance).",
@@ -166,7 +176,7 @@
       "pubmed": "29,435 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Colorectal cancer. Score=0.894."
     },
     "supporting_evidence": [
-      "Genetic association: Noonan syndrome 3 (Open Targets score: 0.826)",
+      "Genetic association: gastric cancer (Open Targets score: 0.768)",
       "Disease breadth: associated with 10 diseases — Noonan syndrome 3 (0.83), cardiofaciocutaneous syndrome 2 (0.81), Noonan syndrome (0.81)",
       "Druggability: PHAROS level Tclin — 2 drugs, 221 ligands",
       "Protein: GTPase KRas",
@@ -180,7 +190,14 @@
   },
   "status": "done",
   "errors": [],
-  "created_at": "2026-03-25T02:45:56.190352",
-  "completed_at": "2026-03-25T02:45:59.536177Z",
-  "metadata": {}
+  "created_at": "2026-03-25T03:29:02.242647",
+  "completed_at": "2026-03-25T03:29:05.271076Z",
+  "metadata": {
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.35,
+      "literature_evidence": 0.1
+    }
+  }
 }

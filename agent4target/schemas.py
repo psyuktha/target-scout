@@ -289,10 +289,13 @@ class EvidenceBundle(BaseModel):
     druggability_evidence: Optional[DruggabilityEvidence] = None
     dependency_evidence: Optional[DependencyEvidence] = None
     literature_evidence: Optional[LiteratureEvidence] = None
+    synthetic_lethality_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    pathway_actionability: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
     # Computed by ScoringAgent 
     aggregate_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     score_breakdown: Dict[str, float] = Field(default_factory=dict)
+    scoring_result: Optional[dict] = None
 
     # Computed by ExplanationAgent 
     explanation: Optional[StructuredExplanation] = None

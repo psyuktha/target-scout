@@ -95,6 +95,17 @@ class ExplanationAgent:
             return ConfidenceLevel.MEDIUM
         return ConfidenceLevel.LOW
 
+    @staticmethod
+    def _slot_to_label(slot: str) -> str:
+        """Map internal slot names to human-readable labels."""
+        labels = {
+            "genetic_evidence": "Open Targets",
+            "druggability_evidence": "PHAROS",
+            "dependency_evidence": "DepMap",
+            "literature_evidence": "PubMed",
+        }
+        return labels.get(slot, slot)
+
     def _build_overall_assessment(
         self,
         bundle: EvidenceBundle,
@@ -116,36 +127,71 @@ class ExplanationAgent:
         }[confidence]
 
         # Find the strongest and weakest evidence sources
-        breakdown = {
-            k: v for k, v in bundle.score_breakdown.items()
-            if not k.startswith("_")  # skip _weights_used
+        weights = bundle.metadata.get("normalized_weights", {})
+
+        contributions = {
+            k: bundle.score_breakdown.get(k, 0) * weights.get(k, 0)
+            for k in weights
         }
 
-        if breakdown:
-            strongest = max(breakdown, key=lambda k: breakdown[k])
-            weakest   = min(breakdown, key=lambda k: breakdown[k])
+        if contributions:
+            strongest = max(contributions, key=contributions.get)
+            weakest   = min(contributions, key=contributions.get)
 
             strongest_label = self._slot_to_label(strongest)
             weakest_label   = self._slot_to_label(weakest)
 
             suffix = (
                 f", supported primarily by {strongest_label} evidence"
-                f" (score: {breakdown[strongest]:.2f})"
+                f" (contribution: {contributions[strongest]:.2f})"
             )
 
             # Only mention weak signal if it's notably different
-            if breakdown[strongest] - breakdown[weakest] > 0.3:
-                suffix += f", with limited {weakest_label} evidence"
+            if contributions[strongest] - contributions[weakest] > 0.3:
+                if weakest_label == "PHAROS":
+                    suffix += ", with limited clinical druggability (no approved drugs)"
+                elif weakest_label == "DepMap":
+                    suffix += ", with limited functional dependency evidence"
+                elif weakest_label == "PubMed":
+                    suffix += ", with limited literature support"
+                else:
+                    suffix += f", with limited {weakest_label} evidence"
         else:
             suffix = ""
 
         n_sources = bundle.n_sources()
         completeness = "" if n_sources == 4 else f" [{n_sources}/4 sources available]"
 
-        return (
-            f"{gene} is a {tier_desc}-confidence therapeutic target "
-            f"(aggregate score: {score:.3f}){completeness}{suffix}."
+        # Check if tumor suppressor
+        is_tumor_suppressor = (
+            bundle.scoring_result and 
+            bundle.scoring_result.get("target_type") == "tumor_suppressor"
         )
+
+        actionability = (
+            bundle.scoring_result.get("actionability_score")
+            if bundle.scoring_result else None
+        )
+
+        if is_tumor_suppressor:
+            assessment = (
+                f"{gene} is a {tier_desc}-confidence cancer-associated tumor suppressor "
+                f"(biological score: {score:.3f}), not directly druggable"
+                f"{' and highly relevant for indirect targeting strategies such as synthetic lethality' if actionability and actionability < 0.5 else ''}"
+                f"{completeness}{suffix}."
+            )
+        else:
+            assessment = (
+                f"{gene} is a {tier_desc}-confidence therapeutic target "
+                f"(aggregate score: {score:.3f}){completeness}{suffix}."
+            )
+
+        if bundle.scoring_result:
+            actionability = bundle.scoring_result.get("actionability_score")
+            if actionability is not None and actionability < 0.4:
+                assessment += " Overall therapeutic actionability is limited despite strong biological relevance."
+
+        return assessment
 
     def _build_score_rationale(self, bundle: EvidenceBundle) -> dict[str, str]:
         """
@@ -156,8 +202,9 @@ class ExplanationAgent:
 
         ge = bundle.genetic_evidence
         if ge is not None:
-            top_disease = ge.top_disease_name
-            top_score   = ge.top_disease_score
+            top_assoc = max(ge.all_associations, key=lambda x: x.score)
+            top_disease = top_assoc.disease_name
+            top_score   = top_assoc.score
             n_diseases  = ge.n_diseases
 
             if n_diseases > 1:
@@ -221,7 +268,18 @@ class ExplanationAgent:
                     "including healthy cells. Score penalized by -0.25."
                 )
 
-            rationale["depmap"] = f"{base_sentence}. Score={dep.score:.3f}."
+            is_tumor_suppressor = (
+                bundle.scoring_result and 
+                bundle.scoring_result.get("target_type") == "tumor_suppressor"
+            )
+
+            if is_tumor_suppressor:
+                rationale["depmap"] = (
+                    f"{base_sentence}. Low dependency is expected for tumor suppressors, "
+                    f"which are typically inactivated in cancer. Raw score={dep.score:.3f}."
+                )
+            else:
+                rationale["depmap"] = f"{base_sentence}. Score={dep.score:.3f}."
 
         else:
             rationale["depmap"] = "No data returned from DepMap."
@@ -262,9 +320,10 @@ class ExplanationAgent:
 
         ge = bundle.genetic_evidence
         if ge is not None:
+            prioritized_disease = self._prioritize_disease(ge.all_associations)
             facts.append(
-                f"Genetic association: {ge.top_disease_name} "
-                f"(Open Targets score: {ge.top_disease_score:.3f})"
+                f"Genetic association: {prioritized_disease.disease_name} "
+                f"(Open Targets score: {prioritized_disease.score:.3f})"
             )
             if ge.n_diseases > 1:
                 # List top 3 diseases
@@ -338,11 +397,7 @@ class ExplanationAgent:
             and lit.n_publications > 1000
         ):
             caveats.append(
-                f"Potential tumor suppressor pattern: {bundle.target_symbol} has "
-                f"strong literature evidence ({lit.n_publications:,} papers) but "
-                f"weak DepMap signal ({dep.dependency_fraction:.1%} dependent). "
-                f"This is typical of tumor suppressors (e.g. BRCA1, TP53) which "
-                f"are already non-functional in cancer and cannot be targeted directly."
+                f"Tumor suppressor biology: {bundle.target_symbol} is frequently inactivated in cancer, resulting in low dependency scores. This limits direct drug targeting but enables indirect strategies such as synthetic lethality."
             )
 
         if bundle.druggability_evidence is None:
@@ -406,12 +461,9 @@ class ExplanationAgent:
         )
 
     @staticmethod
-    def _slot_to_label(slot_name: str) -> str:
-        """Convert schema slot name to human-readable label."""
-        labels = {
-            "genetic_evidence":      "Open Targets",
-            "druggability_evidence": "PHAROS",
-            "dependency_evidence":   "DepMap",
-            "literature_evidence":   "PubMed",
-        }
-        return labels.get(slot_name, slot_name)
+    def _prioritize_disease(diseases):
+        # Prefer cancer over rare syndromes
+        for d in diseases:
+            if "cancer" in d.disease_name.lower():
+                return d
+        return diseases[0]
