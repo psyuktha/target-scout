@@ -1,0 +1,186 @@
+{
+  "target_symbol": "KRAS",
+  "target_ensembl_id": "ENSG00000133703",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.9445111512761382,
+    "raw_value": 0.8263697027313498,
+    "metadata": {
+      "ensembl_id": "ENSG00000133703",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "KRAS"
+    },
+    "retrieved_at": "2026-03-25T02:45:57.053267",
+    "top_disease_id": "MONDO_0012371",
+    "top_disease_name": "Noonan syndrome 3",
+    "top_disease_score": 0.8263697027313498,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0012371",
+        "disease_name": "Noonan syndrome 3",
+        "score": 0.8263697027313498
+      },
+      {
+        "disease_id": "MONDO_0014112",
+        "disease_name": "cardiofaciocutaneous syndrome 2",
+        "score": 0.8144116322354762
+      },
+      {
+        "disease_id": "MONDO_0018997",
+        "disease_name": "Noonan syndrome",
+        "score": 0.8131265071139245
+      },
+      {
+        "disease_id": "EFO_0003060",
+        "disease_name": "non-small cell lung carcinoma",
+        "score": 0.8091773506600335
+      },
+      {
+        "disease_id": "MONDO_0015280",
+        "disease_name": "cardiofaciocutaneous syndrome",
+        "score": 0.7944819918320131
+      },
+      {
+        "disease_id": "MONDO_0001056",
+        "disease_name": "gastric cancer",
+        "score": 0.7682405973113904
+      },
+      {
+        "disease_id": "EFO_0000222",
+        "disease_name": "acute myeloid leukemia",
+        "score": 0.7549018649056145
+      },
+      {
+        "disease_id": "MONDO_0008097",
+        "disease_name": "linear nevus sebaceous syndrome",
+        "score": 0.7419185619161062
+      },
+      {
+        "disease_id": "MONDO_0010854",
+        "disease_name": "Toriello-Lacassie-Droste syndrome",
+        "score": 0.7397481823949587
+      },
+      {
+        "disease_id": "Orphanet_2612",
+        "disease_name": "Linear nevus sebaceus syndrome",
+        "score": 0.734425308787035
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 1.0,
+    "raw_value": 1.0,
+    "metadata": {
+      "raw_tdl": "Tclin",
+      "drug_bonus": 0.04,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-03-25T02:45:57.308703",
+    "development_level": "Tclin",
+    "protein_name": "GTPase KRas",
+    "n_ligands": 221,
+    "n_drugs": 2,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.31349072512647547,
+    "raw_value": 0.3135,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "KRAS"
+    },
+    "retrieved_at": "2026-03-25T02:45:56.520021",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 619,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 1,
+    "is_common_essential": false,
+    "dependency_fraction": 0.5219,
+    "selectivity_fraction": 0.0008
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.8937749825315977,
+    "raw_value": 29435.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-03-25T02:45:59.531173",
+    "n_publications": 29435,
+    "pmids": [
+      "38637634",
+      "39732595",
+      "32725342",
+      "38942026",
+      "26037647",
+      "39806421",
+      "32711246",
+      "34769370",
+      "32289276",
+      "39799325"
+    ],
+    "query_used": "KRAS[Gene] AND cancer",
+    "top_concepts": [
+      "KRAS",
+      "Cancer research",
+      "Mutation",
+      "Colorectal cancer",
+      "Oncology",
+      "Panitumumab",
+      "Cetuximab",
+      "Epidermal growth factor receptor"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Colorectal cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "aggregate_score": 0.7587,
+  "score_breakdown": {
+    "genetic_evidence": 0.35,
+    "druggability_evidence": 0.2,
+    "dependency_evidence": 0.3,
+    "literature_evidence": 0.15
+  },
+  "explanation": {
+    "target_symbol": "KRAS",
+    "overall_assessment": "KRAS is a high-confidence therapeutic target (aggregate score: 0.759), supported primarily by Open Targets evidence (score: 0.35).",
+    "confidence_level": "high",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Noonan syndrome 3 (score 0.826). Score=0.945 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tclin — approved drugs exist for this target. 2 drugs, 221 ligands. Linked to 0 diseases. Score=1.000.",
+      "depmap": "Dependent in 619/1186 cancer cell lines (52.2%), of which 1 (0.1%) are strongly selective (cancer-type-specific). Score=0.313.",
+      "pubmed": "29,435 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Colorectal cancer. Score=0.894."
+    },
+    "supporting_evidence": [
+      "Genetic association: Noonan syndrome 3 (Open Targets score: 0.826)",
+      "Disease breadth: associated with 10 diseases — Noonan syndrome 3 (0.83), cardiofaciocutaneous syndrome 2 (0.81), Noonan syndrome (0.81)",
+      "Druggability: PHAROS level Tclin — 2 drugs, 221 ligands",
+      "Protein: GTPase KRas",
+      "Cancer dependency: essential in 619/1186 cell lines (52.2%)",
+      "Selective essentiality: 1 lines show cancer-type-specific dependence",
+      "Literature: 29,435 PubMed publications (query: KRAS[Gene] AND cancer)",
+      "Key concepts in literature: KRAS, Cancer research, Mutation, Colorectal cancer"
+    ],
+    "caveats": [],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: Noonan syndrome 3 (0.83), cardiofaciocutaneous syndrome 2 (0.81), Noonan syndrome (0.81), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-03-25T02:45:56.190352",
+  "completed_at": "2026-03-25T02:45:59.536177Z",
+  "metadata": {}
+}

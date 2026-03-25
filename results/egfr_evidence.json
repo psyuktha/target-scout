@@ -1,0 +1,186 @@
+{
+  "target_symbol": "EGFR",
+  "target_ensembl_id": "ENSG00000146648",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.9705742014804111,
+    "raw_value": 0.8524327529356227,
+    "metadata": {
+      "ensembl_id": "ENSG00000146648",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "EGFR"
+    },
+    "retrieved_at": "2026-03-25T02:44:26.900744",
+    "top_disease_id": "EFO_0003060",
+    "top_disease_name": "non-small cell lung carcinoma",
+    "top_disease_score": 0.8524327529356227,
+    "all_associations": [
+      {
+        "disease_id": "EFO_0003060",
+        "disease_name": "non-small cell lung carcinoma",
+        "score": 0.8524327529356227
+      },
+      {
+        "disease_id": "MONDO_0008903",
+        "disease_name": "lung cancer",
+        "score": 0.7662576881594817
+      },
+      {
+        "disease_id": "EFO_0000571",
+        "disease_name": "lung adenocarcinoma",
+        "score": 0.7639445728170198
+      },
+      {
+        "disease_id": "MONDO_0004992",
+        "disease_name": "cancer",
+        "score": 0.7458734707707243
+      },
+      {
+        "disease_id": "MONDO_0007254",
+        "disease_name": "breast cancer",
+        "score": 0.6782430238168734
+      },
+      {
+        "disease_id": "EFO_0000365",
+        "disease_name": "colorectal adenocarcinoma",
+        "score": 0.6698442744615951
+      },
+      {
+        "disease_id": "EFO_0000181",
+        "disease_name": "head and neck squamous cell carcinoma",
+        "score": 0.6689054389929027
+      },
+      {
+        "disease_id": "EFO_0006859",
+        "disease_name": "head and neck malignant neoplasia",
+        "score": 0.6546720491857014
+      },
+      {
+        "disease_id": "EFO_0000616",
+        "disease_name": "neoplasm",
+        "score": 0.6545346191066485
+      },
+      {
+        "disease_id": "EFO_0000519",
+        "disease_name": "glioblastoma multiforme",
+        "score": 0.6485551990606572
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 1.0,
+    "raw_value": 1.0,
+    "metadata": {
+      "raw_tdl": "Tclin",
+      "drug_bonus": 0.08,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-03-25T02:44:27.342591",
+    "development_level": "Tclin",
+    "protein_name": "Epidermal growth factor receptor",
+    "n_ligands": 2419,
+    "n_drugs": 26,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.11365935919055647,
+    "raw_value": 0.1137,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "EGFR"
+    },
+    "retrieved_at": "2026-03-25T02:44:26.322687",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 224,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 1,
+    "is_common_essential": false,
+    "dependency_fraction": 0.1889,
+    "selectivity_fraction": 0.0008
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.999322478142188,
+    "raw_value": 99223.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-03-25T02:44:30.551485",
+    "n_publications": 99223,
+    "pmids": [
+      "40675056",
+      "35427766",
+      "37321664",
+      "29455669",
+      "33462501",
+      "24202392",
+      "34884633",
+      "29133145",
+      "36768973",
+      "41516316"
+    ],
+    "query_used": "EGFR[Gene] AND cancer",
+    "top_concepts": [
+      "Lung cancer",
+      "Epidermal growth factor receptor",
+      "Cancer research",
+      "Oncology",
+      "Gefitinib",
+      "Tyrosine kinase",
+      "T790M",
+      "Tyrosine-kinase inhibitor"
+    ],
+    "cancer_types_mentioned": [
+      "Lung cancer",
+      "Cancer research"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "aggregate_score": 0.7237,
+  "score_breakdown": {
+    "genetic_evidence": 0.35,
+    "druggability_evidence": 0.2,
+    "dependency_evidence": 0.3,
+    "literature_evidence": 0.15
+  },
+  "explanation": {
+    "target_symbol": "EGFR",
+    "overall_assessment": "EGFR is a high-confidence therapeutic target (aggregate score: 0.724), supported primarily by Open Targets evidence (score: 0.35).",
+    "confidence_level": "high",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: non-small cell lung carcinoma (score 0.852). Score=0.971 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tclin — approved drugs exist for this target. 26 drugs, 2419 ligands. Linked to 0 diseases. Score=1.000.",
+      "depmap": "Dependent in 224/1186 cancer cell lines (18.9%), of which 1 (0.1%) are strongly selective (cancer-type-specific). Score=0.114.",
+      "pubmed": "99,223 publications — landmark gene in the field. Literature predominantly covers: Lung cancer, Cancer research. Score=0.999."
+    },
+    "supporting_evidence": [
+      "Genetic association: non-small cell lung carcinoma (Open Targets score: 0.852)",
+      "Disease breadth: associated with 10 diseases — non-small cell lung carcinoma (0.85), lung cancer (0.77), lung adenocarcinoma (0.76)",
+      "Druggability: PHAROS level Tclin — 26 drugs, 2419 ligands",
+      "Protein: Epidermal growth factor receptor",
+      "Cancer dependency: essential in 224/1186 cell lines (18.9%)",
+      "Selective essentiality: 1 lines show cancer-type-specific dependence",
+      "Literature: 99,223 PubMed publications (query: EGFR[Gene] AND cancer)",
+      "Key concepts in literature: Lung cancer, Epidermal growth factor receptor, Cancer research, Oncology"
+    ],
+    "caveats": [],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: non-small cell lung carcinoma (0.85), lung cancer (0.77), lung adenocarcinoma (0.76), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-03-25T02:44:26.048660",
+  "completed_at": "2026-03-25T02:44:30.577876Z",
+  "metadata": {}
+}

@@ -1,0 +1,117 @@
+{
+  "target_symbol": "BRCA1",
+  "target_ensembl_id": "ENSG00000012048",
+  "genetic_evidence": null,
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.7,
+    "raw_value": 0.7,
+    "metadata": {
+      "raw_tdl": "Tchem",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-03-25T02:47:10.197209",
+    "development_level": "Tchem",
+    "protein_name": "Breast cancer type 1 susceptibility protein",
+    "n_ligands": 4,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.25750421585160205,
+    "raw_value": 0.2575,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "BRCA1"
+    },
+    "retrieved_at": "2026-03-25T02:47:09.399267",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 509,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.4292,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.8738721027243781,
+    "raw_value": 23407.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-03-25T02:47:12.588826",
+    "n_publications": 23407,
+    "pmids": [
+      "29687286",
+      "38777539",
+      "38421676",
+      "38030749",
+      "28884397",
+      "20400477",
+      "36942145",
+      "34577828",
+      "40247739",
+      "36600087"
+    ],
+    "query_used": "BRCA1[Gene] AND cancer",
+    "top_concepts": [
+      "Breast cancer",
+      "Ovarian cancer",
+      "Mutation",
+      "Oncology",
+      "Gynecology",
+      "Genetics",
+      "Germline mutation",
+      "Confidence interval"
+    ],
+    "cancer_types_mentioned": [
+      "Breast cancer",
+      "Ovarian cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "aggregate_score": 0.5359,
+  "score_breakdown": {
+    "druggability_evidence": 0.3077,
+    "dependency_evidence": 0.4615,
+    "literature_evidence": 0.2308
+  },
+  "explanation": {
+    "target_symbol": "BRCA1",
+    "overall_assessment": "BRCA1 is a medium-confidence therapeutic target (aggregate score: 0.536) [3/4 sources available], supported primarily by DepMap evidence (score: 0.46).",
+    "confidence_level": "medium",
+    "score_rationale": {
+      "open_targets": "No data returned from Open Targets.",
+      "pharos": "PHAROS development level Tchem — active chemical compounds are known. 4 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.700.",
+      "depmap": "Dependent in 509/1186 cancer cell lines (42.9%). Score=0.258.",
+      "pubmed": "23,407 publications — landmark gene in the field. Literature predominantly covers: Breast cancer, Ovarian cancer. Score=0.874."
+    },
+    "supporting_evidence": [
+      "Druggability: PHAROS level Tchem — 0 drugs, 4 ligands",
+      "Protein: Breast cancer type 1 susceptibility protein",
+      "Cancer dependency: essential in 509/1186 cell lines (42.9%)",
+      "Literature: 23,407 PubMed publications (query: BRCA1[Gene] AND cancer)",
+      "Key concepts in literature: Breast cancer, Ovarian cancer, Mutation, Oncology"
+    ],
+    "caveats": [
+      "Incomplete analysis: data unavailable from Open Targets. Score may be under- or over-estimated relative to targets with complete data."
+    ],
+    "diseases_summary": null
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-03-25T02:47:08.805986",
+  "completed_at": "2026-03-25T02:47:12.617197Z",
+  "metadata": {}
+}

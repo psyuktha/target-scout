@@ -1,0 +1,187 @@
+{
+  "target_symbol": "TP53",
+  "target_ensembl_id": "ENSG00000141510",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.9942106625332054,
+    "raw_value": 0.876069213988417,
+    "metadata": {
+      "ensembl_id": "ENSG00000141510",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "TP53"
+    },
+    "retrieved_at": "2026-03-25T02:42:25.477225",
+    "top_disease_id": "MONDO_0018875",
+    "top_disease_name": "Li-Fraumeni syndrome",
+    "top_disease_score": 0.876069213988417,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0018875",
+        "disease_name": "Li-Fraumeni syndrome",
+        "score": 0.876069213988417
+      },
+      {
+        "disease_id": "EFO_0000182",
+        "disease_name": "hepatocellular carcinoma",
+        "score": 0.7963791200376996
+      },
+      {
+        "disease_id": "EFO_0000181",
+        "disease_name": "head and neck squamous cell carcinoma",
+        "score": 0.7771299331035201
+      },
+      {
+        "disease_id": "Orphanet_227535",
+        "disease_name": "Hereditary breast cancer",
+        "score": 0.7431566565221103
+      },
+      {
+        "disease_id": "MONDO_0016419",
+        "disease_name": "hereditary breast carcinoma",
+        "score": 0.7426121638298758
+      },
+      {
+        "disease_id": "MONDO_0005575",
+        "disease_name": "colorectal cancer",
+        "score": 0.7334475478000954
+      },
+      {
+        "disease_id": "EFO_0000571",
+        "disease_name": "lung adenocarcinoma",
+        "score": 0.7292507997759173
+      },
+      {
+        "disease_id": "MONDO_0007576",
+        "disease_name": "esophageal cancer",
+        "score": 0.7291892845098277
+      },
+      {
+        "disease_id": "MONDO_0009837",
+        "disease_name": "choroid plexus papilloma",
+        "score": 0.7240249312035104
+      },
+      {
+        "disease_id": "EFO_0000222",
+        "disease_name": "acute myeloid leukemia",
+        "score": 0.7234832575843796
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.7,
+    "raw_value": 0.7,
+    "metadata": {
+      "raw_tdl": "Tchem",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-03-25T02:42:25.831385",
+    "development_level": "Tchem",
+    "protein_name": "Cellular tumor antigen p53",
+    "n_ligands": 14,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.002529510961214165,
+    "raw_value": 0.0025,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "TP53"
+    },
+    "retrieved_at": "2026-03-25T02:42:24.629759",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 5,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.0042,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.9032851347719978,
+    "raw_value": 32841.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-03-25T02:42:28.513680",
+    "n_publications": 32841,
+    "pmids": [
+      "30224644",
+      "36766853",
+      "31365877",
+      "39450536",
+      "38729160",
+      "34583722",
+      "21331359",
+      "27328919",
+      "35332311",
+      "37743495"
+    ],
+    "query_used": "TP53[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Genetics",
+      "Mutation",
+      "Gene",
+      "Germline mutation",
+      "Mutagenesis",
+      "Missense mutation",
+      "Breast cancer"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Breast cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "aggregate_score": 0.6242,
+  "score_breakdown": {
+    "genetic_evidence": 0.35,
+    "druggability_evidence": 0.2,
+    "dependency_evidence": 0.3,
+    "literature_evidence": 0.15
+  },
+  "explanation": {
+    "target_symbol": "TP53",
+    "overall_assessment": "TP53 is a medium-confidence therapeutic target (aggregate score: 0.624), supported primarily by Open Targets evidence (score: 0.35).",
+    "confidence_level": "medium",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Li-Fraumeni syndrome (score 0.876). Score=0.994 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tchem — active chemical compounds are known. 14 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.700.",
+      "depmap": "Dependent in 5/1186 cancer cell lines (0.4%). Score=0.003.",
+      "pubmed": "32,841 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Breast cancer. Score=0.903."
+    },
+    "supporting_evidence": [
+      "Genetic association: Li-Fraumeni syndrome (Open Targets score: 0.876)",
+      "Disease breadth: associated with 10 diseases — Li-Fraumeni syndrome (0.88), hepatocellular carcinoma (0.80), head and neck squamous cell carcinoma (0.78)",
+      "Druggability: PHAROS level Tchem — 0 drugs, 14 ligands",
+      "Protein: Cellular tumor antigen p53",
+      "Cancer dependency: essential in 5/1186 cell lines (0.4%)",
+      "Literature: 32,841 PubMed publications (query: TP53[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Genetics, Mutation, Gene"
+    ],
+    "caveats": [
+      "Potential tumor suppressor pattern: TP53 has strong literature evidence (32,841 papers) but weak DepMap signal (0.4% dependent). This is typical of tumor suppressors (e.g. BRCA1, TP53) which are already non-functional in cancer and cannot be targeted directly."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: Li-Fraumeni syndrome (0.88), hepatocellular carcinoma (0.80), head and neck squamous cell carcinoma (0.78), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-03-25T02:42:24.331485",
+  "completed_at": "2026-03-25T02:42:28.638919Z",
+  "metadata": {}
+}
