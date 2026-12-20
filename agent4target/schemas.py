@@ -446,3 +446,34 @@ class GeneSummary(BaseModel):
             literature_score=score(bundle.literature_evidence),
             errors=list(bundle.errors),
         )
+
+
+class TargetReport(BaseModel):
+    """One scored gene with its explanation, as returned by the MCP `score_target` tool."""
+
+    summary: GeneSummary
+    target_type: str | None = None
+    assessment: str | None = None
+    supporting_evidence: list[str] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
+    diseases_summary: str | None = None
+
+    @classmethod
+    def from_bundle(cls, bundle: EvidenceBundle) -> TargetReport:
+        explanation = bundle.explanation
+        target_type = bundle.scoring_result.get("target_type") if bundle.scoring_result else None
+        return cls(
+            summary=GeneSummary.from_bundle(bundle),
+            target_type=str(target_type) if target_type is not None else None,
+            assessment=explanation.overall_assessment if explanation else None,
+            supporting_evidence=list(explanation.supporting_evidence) if explanation else [],
+            caveats=list(explanation.caveats) if explanation else [],
+            diseases_summary=explanation.diseases_summary if explanation else None,
+        )
+
+
+class ComparisonResult(BaseModel):
+    """Ranked comparison of several genes (best first): `compare_targets` and POST /api/compare."""
+
+    results: list[GeneSummary]
+

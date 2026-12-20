@@ -17,8 +17,12 @@ from .schemas import EvidenceBundle, GeneSummary
 from .symbols import InvalidInputError, normalize_gene
 
 DEFAULT_MAX_CONCURRENT = 3
+MIN_COMPARE_GENES = 2
+MAX_COMPARE_GENES = 6
 
 __all__ = [
+    "MAX_COMPARE_GENES",
+    "MIN_COMPARE_GENES",
     "InvalidInputError",
     "analyze_gene",
     "analyze_many",
@@ -84,6 +88,16 @@ async def compare_genes(
     use_llm: bool = False,
     max_concurrent: int = DEFAULT_MAX_CONCURRENT,
 ) -> list[GeneSummary]:
-    """Analyze several genes and return one summary row each, ranked best first."""
-    bundles = await analyze_many(genes, use_llm=use_llm, max_concurrent=max_concurrent)
+    """
+    Analyze several genes and return one summary row each, ranked best first.
+
+    Raises InvalidInputError unless there are 2-6 distinct genes (after de-duplication).
+    """
+    distinct = list(dict.fromkeys(normalize_gene(g) for g in genes)) if genes else []
+    if not MIN_COMPARE_GENES <= len(distinct) <= MAX_COMPARE_GENES:
+        raise InvalidInputError(
+            f"Compare needs {MIN_COMPARE_GENES}-{MAX_COMPARE_GENES} distinct genes, "
+            f"got {len(distinct)}"
+        )
+    bundles = await analyze_many(distinct, use_llm=use_llm, max_concurrent=max_concurrent)
     return [GeneSummary.from_bundle(b) for b in bundles]
