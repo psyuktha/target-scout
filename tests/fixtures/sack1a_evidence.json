@@ -1,0 +1,162 @@
+{
+  "target_symbol": "SACK1A",
+  "target_ensembl_id": "ENSG00000147689",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.415630393226034,
+    "raw_value": 0.2974889446812456,
+    "metadata": {
+      "ensembl_id": "ENSG00000147689",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "SACK1A"
+    },
+    "retrieved_at": "2026-12-20T12:58:54.767043",
+    "top_disease_id": "MONDO_0018102",
+    "top_disease_name": "corneal dystrophy",
+    "top_disease_score": 0.2974889446812456,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0018102",
+        "disease_name": "corneal dystrophy",
+        "score": 0.2974889446812456
+      },
+      {
+        "disease_id": "MONDO_0005233",
+        "disease_name": "non-small cell lung carcinoma",
+        "score": 0.1267085026830665
+      },
+      {
+        "disease_id": "MONDO_0005061",
+        "disease_name": "lung adenocarcinoma",
+        "score": 0.12099799208838327
+      },
+      {
+        "disease_id": "MONDO_0005070",
+        "disease_name": "neoplasm",
+        "score": 0.10770889775689774
+      },
+      {
+        "disease_id": "MONDO_0008903",
+        "disease_name": "lung cancer",
+        "score": 0.10693190611348367
+      },
+      {
+        "disease_id": "MONDO_0005138",
+        "disease_name": "lung carcinoma",
+        "score": 0.10693190611348367
+      },
+      {
+        "disease_id": "MONDO_0007254",
+        "disease_name": "breast cancer",
+        "score": 0.10497015588551978
+      },
+      {
+        "disease_id": "MONDO_0015278",
+        "disease_name": "familial pancreatic carcinoma",
+        "score": 0.10342879392549786
+      },
+      {
+        "disease_id": "MONDO_0021040",
+        "disease_name": "pancreatic neoplasm",
+        "score": 0.10342879392549786
+      },
+      {
+        "disease_id": "MONDO_0005382",
+        "disease_name": "bone Paget disease",
+        "score": 0.10323715856023913
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": null,
+  "dependency_evidence": null,
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.0,
+    "raw_value": 0.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:55.851177",
+    "n_publications": 0,
+    "pmids": [],
+    "query_used": "SACK1A[Gene] AND cancer",
+    "top_concepts": [
+      "Cell biology",
+      "Wnt signaling pathway",
+      "Kinase",
+      "Signal transduction",
+      "Scaffold protein",
+      "Protein kinase A",
+      "Phenotype",
+      "Protein degradation"
+    ],
+    "cancer_types_mentioned": [],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.2909,
+  "score_breakdown": {
+    "genetic_evidence": 0.4156,
+    "literature_evidence": 0.0
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "low",
+    "biological_score": 0.2909,
+    "actionability_score": 0.0
+  },
+  "explanation": {
+    "target_symbol": "SACK1A",
+    "overall_assessment": "SACK1A is a low-confidence therapeutic target (aggregate score: 0.291) [2/4 sources available], supported primarily by Open Targets evidence (contribution: 0.29). Overall therapeutic actionability is limited despite strong biological relevance.",
+    "confidence_level": "low",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: corneal dystrophy (score 0.297). Score=0.416 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "No data returned from PHAROS.",
+      "depmap": "No data returned from DepMap.",
+      "pubmed": "No publications found. Score=0.000."
+    },
+    "supporting_evidence": [
+      "Genetic association: lung cancer (Open Targets score: 0.107)",
+      "Disease breadth: associated with 10 diseases — corneal dystrophy (0.30), non-small cell lung carcinoma (0.13), lung adenocarcinoma (0.12)",
+      "Literature: 0 PubMed publications (query: SACK1A[Gene] AND cancer)",
+      "Key concepts in literature: Cell biology, Wnt signaling pathway, Kinase, Signal transduction"
+    ],
+    "caveats": [
+      "PHAROS data unavailable — druggability could not be assessed. Manually check PHAROS (pharos.nih.gov) for this target.",
+      "Incomplete analysis: data unavailable from PHAROS, DepMap. Score may be under- or over-estimated relative to targets with complete data.",
+      "Low overall evidence score (0.291). This target is not strongly supported by current data. Re-evaluate if new experimental data becomes available.",
+      "Pipeline warning: DepMap returned no data",
+      "Pipeline warning: PHAROS returned no data"
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: corneal dystrophy (0.30), non-small cell lung carcinoma (0.13), lung adenocarcinoma (0.12), and 7 more."
+  },
+  "status": "done",
+  "errors": [
+    "DepMap returned no data",
+    "PHAROS returned no data"
+  ],
+  "created_at": "2026-12-20T12:58:53.998950",
+  "completed_at": "2026-12-20T12:58:55.895550Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.7,
+      "literature_evidence": 0.3
+    }
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "target_symbol": "BRAF",
+  "target_ensembl_id": "ENSG00000157764",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.9951322059593788,
+    "raw_value": 0.8769907574145904,
+    "metadata": {
+      "ensembl_id": "ENSG00000157764",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "BRAF"
+    },
+    "retrieved_at": "2026-12-20T12:57:59.605843",
+    "top_disease_id": "MONDO_0015280",
+    "top_disease_name": "cardiofaciocutaneous syndrome",
+    "top_disease_score": 0.8769907574145904,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0015280",
+        "disease_name": "cardiofaciocutaneous syndrome",
+        "score": 0.8769907574145904
+      },
+      {
+        "disease_id": "MONDO_0018997",
+        "disease_name": "Noonan syndrome",
+        "score": 0.8380641899091844
+      },
+      {
+        "disease_id": "MONDO_0005105",
+        "disease_name": "melanoma",
+        "score": 0.8195482573153725
+      },
+      {
+        "disease_id": "MONDO_0007265",
+        "disease_name": "cardiofaciocutaneous syndrome 1",
+        "score": 0.763583345508988
+      },
+      {
+        "disease_id": "MONDO_0013379",
+        "disease_name": "Noonan syndrome 7",
+        "score": 0.7590493049852808
+      },
+      {
+        "disease_id": "MONDO_0013380",
+        "disease_name": "LEOPARD syndrome 3",
+        "score": 0.7560260597552768
+      },
+      {
+        "disease_id": "MONDO_0007893",
+        "disease_name": "Noonan syndrome with multiple lentigines",
+        "score": 0.7506936691638292
+      },
+      {
+        "disease_id": "MONDO_0005575",
+        "disease_name": "colorectal cancer",
+        "score": 0.7488507111289908
+      },
+      {
+        "disease_id": "MONDO_0004992",
+        "disease_name": "cancer",
+        "score": 0.710289177810384
+      },
+      {
+        "disease_id": "MONDO_0008903",
+        "disease_name": "lung cancer",
+        "score": 0.7047925235812446
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 1.0,
+    "raw_value": 1.0,
+    "metadata": {
+      "raw_tdl": "Tclin",
+      "drug_bonus": 0.08,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:00.469023",
+    "development_level": "Tclin",
+    "protein_name": "Serine/threonine-protein kinase B-raf",
+    "n_ligands": 2025,
+    "n_drugs": 6,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.053456998313659354,
+    "raw_value": 0.0535,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "BRAF"
+    },
+    "retrieved_at": "2026-12-20T12:57:59.008920",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 105,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 1,
+    "is_common_essential": false,
+    "dependency_fraction": 0.0885,
+    "selectivity_fraction": 0.0008
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.8840762074970838,
+    "raw_value": 26325.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:00.407401",
+    "n_publications": 26325,
+    "pmids": [
+      "12068308",
+      "33992782",
+      "39961465",
+      "37647391",
+      "26314551",
+      "22281684",
+      "29540830",
+      "31482595",
+      "36534729",
+      "34953682"
+    ],
+    "query_used": "BRAF[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Mutation",
+      "Kinase",
+      "Colorectal cancer",
+      "MAPK/ERK pathway",
+      "Melanoma",
+      "Oncology",
+      "V600E"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Colorectal cancer",
+      "Melanoma"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.6969,
+  "score_breakdown": {
+    "genetic_evidence": 0.9951,
+    "druggability_evidence": 1.0,
+    "dependency_evidence": 0.0535,
+    "literature_evidence": 0.8841
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "high",
+    "biological_score": 0.6969,
+    "actionability_score": 1.0
+  },
+  "explanation": {
+    "target_symbol": "BRAF",
+    "overall_assessment": "BRAF is a high-confidence therapeutic target (aggregate score: 0.697), supported primarily by Open Targets evidence (contribution: 0.35), with limited functional dependency evidence.",
+    "confidence_level": "high",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: cardiofaciocutaneous syndrome (score 0.877). Score=0.995 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tclin — approved drugs exist for this target. 6 drugs, 2025 ligands. Linked to 0 diseases. Score=1.000.",
+      "depmap": "Dependent in 105/1186 cancer cell lines (8.8%), of which 1 (0.1%) are strongly selective (cancer-type-specific). Score=0.053.",
+      "pubmed": "26,325 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Colorectal cancer, Melanoma. Score=0.884."
+    },
+    "supporting_evidence": [
+      "Genetic association: colorectal cancer (Open Targets score: 0.749)",
+      "Disease breadth: associated with 10 diseases — cardiofaciocutaneous syndrome (0.88), Noonan syndrome (0.84), melanoma (0.82)",
+      "Druggability: PHAROS level Tclin — 6 drugs, 2025 ligands",
+      "Protein: Serine/threonine-protein kinase B-raf",
+      "Cancer dependency: essential in 105/1186 cell lines (8.8%)",
+      "Selective essentiality: 1 lines show cancer-type-specific dependence",
+      "Literature: 26,325 PubMed publications (query: BRAF[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Mutation, Kinase, Colorectal cancer"
+    ],
+    "caveats": [
+      "Tumor suppressor biology: BRAF is frequently inactivated in cancer, resulting in low dependency scores. This limits direct drug targeting but enables indirect strategies such as synthetic lethality."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: cardiofaciocutaneous syndrome (0.88), Noonan syndrome (0.84), melanoma (0.82), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:57:58.829332",
+  "completed_at": "2026-12-20T12:58:00.479471Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.3,
+      "literature_evidence": 0.15
+    }
+  }
+}

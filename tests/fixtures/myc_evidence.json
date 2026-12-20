@@ -1,0 +1,211 @@
+{
+  "target_symbol": "MYC",
+  "target_ensembl_id": "ENSG00000136997",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.748320907128101,
+    "raw_value": 0.6301794585833125,
+    "metadata": {
+      "ensembl_id": "ENSG00000136997",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "MYC"
+    },
+    "retrieved_at": "2026-12-20T12:58:14.826337",
+    "top_disease_id": "MONDO_0007243",
+    "top_disease_name": "Burkitt lymphoma",
+    "top_disease_score": 0.6301794585833125,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0007243",
+        "disease_name": "Burkitt lymphoma",
+        "score": 0.6301794585833125
+      },
+      {
+        "disease_id": "MONDO_0005559",
+        "disease_name": "neurodegenerative disease",
+        "score": 0.5435961512071295
+      },
+      {
+        "disease_id": "MONDO_0004989",
+        "disease_name": "breast carcinoma",
+        "score": 0.5273331744420441
+      },
+      {
+        "disease_id": "MONDO_0004986",
+        "disease_name": "urinary bladder carcinoma",
+        "score": 0.5099845057830765
+      },
+      {
+        "disease_id": "MONDO_0004952",
+        "disease_name": "Hodgkins lymphoma",
+        "score": 0.4849725388142151
+      },
+      {
+        "disease_id": "MONDO_0001187",
+        "disease_name": "urinary bladder cancer",
+        "score": 0.47838681079532125
+      },
+      {
+        "disease_id": "MONDO_0005159",
+        "disease_name": "prostate carcinoma",
+        "score": 0.47582722148170037
+      },
+      {
+        "disease_id": "MONDO_0005140",
+        "disease_name": "ovarian carcinoma",
+        "score": 0.4626762182223779
+      },
+      {
+        "disease_id": "MONDO_0005420",
+        "disease_name": "hypothyroidism",
+        "score": 0.4530953749449057
+      },
+      {
+        "disease_id": "MONDO_0005148",
+        "disease_name": "type 2 diabetes mellitus",
+        "score": 0.448348388178852
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.7,
+    "raw_value": 0.7,
+    "metadata": {
+      "raw_tdl": "Tchem",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:15.389072",
+    "development_level": "Tchem",
+    "protein_name": "Myc proto-oncogene protein",
+    "n_ligands": 95,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.3211635750421584,
+    "raw_value": 0.5712,
+    "metadata": {
+      "penalty_applied": 0.25,
+      "penalty_reason": "common_essential",
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "MYC"
+    },
+    "retrieved_at": "2026-12-20T12:58:14.216537",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 1129,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": true,
+    "dependency_fraction": 0.9519,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.9197310439413856,
+    "raw_value": 39687.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:16.395555",
+    "n_publications": 39687,
+    "pmids": [
+      "34188192",
+      "26382145",
+      "34508258",
+      "22464321",
+      "37452870",
+      "39972241",
+      "34942444",
+      "33092025",
+      "33801599",
+      "40858620"
+    ],
+    "query_used": "MYC[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Gene",
+      "Oncogene",
+      "Genetics",
+      "Cell biology",
+      "Proto-Oncogene Proteins c-myc",
+      "Cancer cell",
+      "Transcription factor"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Cancer cell"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.6063,
+  "score_breakdown": {
+    "genetic_evidence": 0.7483,
+    "druggability_evidence": 0.7,
+    "dependency_evidence": 0.3212,
+    "literature_evidence": 0.9197
+  },
+  "scoring_result": {
+    "target_type": "oncogene",
+    "direct_target": true,
+    "indirect_target": false,
+    "confidence": "medium",
+    "biological_score": 0.6063,
+    "actionability_score": 0.7
+  },
+  "explanation": {
+    "target_symbol": "MYC",
+    "overall_assessment": "MYC is a medium-confidence therapeutic target (aggregate score: 0.606), supported primarily by Open Targets evidence (contribution: 0.26).",
+    "confidence_level": "medium",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Burkitt lymphoma (score 0.630). Score=0.748 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tchem — active chemical compounds are known. 95 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.700.",
+      "depmap": "Dependent in 1129/1186 cancer cell lines (95.2%). CAUTION: Common essential — required by most cell types including healthy cells. Score penalized by -0.25.. Score=0.321.",
+      "pubmed": "39,687 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Cancer cell. Score=0.920."
+    },
+    "supporting_evidence": [
+      "Genetic association: urinary bladder cancer (Open Targets score: 0.478)",
+      "Disease breadth: associated with 10 diseases — Burkitt lymphoma (0.63), neurodegenerative disease (0.54), breast carcinoma (0.53)",
+      "Druggability: PHAROS level Tchem — 0 drugs, 95 ligands",
+      "Protein: Myc proto-oncogene protein",
+      "Cancer dependency: essential in 1129/1186 cell lines (95.2%)",
+      "Literature: 39,687 PubMed publications (query: MYC[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Gene, Oncogene, Genetics"
+    ],
+    "caveats": [
+      "COMMON ESSENTIAL: This gene is required by most cell lines, including healthy cells. A drug targeting it would likely cause broad toxicity, not just cancer-specific effects. Consider combination strategies or selective delivery."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: Burkitt lymphoma (0.63), neurodegenerative disease (0.54), breast carcinoma (0.53), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:58:14.060684",
+  "completed_at": "2026-12-20T12:58:16.402568Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.35,
+      "literature_evidence": 0.1
+    }
+  }
+}

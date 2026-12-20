@@ -1,0 +1,128 @@
+{
+  "BRAF": {
+    "file": "braf_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "BRCA1": {
+    "file": "brca1_evidence.json",
+    "evidence_retrieved_on": "2026-03-25",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "C10orf120": {
+    "file": "c10orf120_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "EGFR": {
+    "file": "egfr_evidence.json",
+    "evidence_retrieved_on": "2026-03-25",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "ERBB2": {
+    "file": "erbb2_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "KRAS": {
+    "file": "kras_evidence.json",
+    "evidence_retrieved_on": "2026-03-25",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "LINC00473": {
+    "file": "linc00473_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "pharos",
+      "pubmed"
+    ]
+  },
+  "MYC": {
+    "file": "myc_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "PTEN": {
+    "file": "pten_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "SACK1A": {
+    "file": "sack1a_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pubmed"
+    ]
+  },
+  "TMEM132A": {
+    "file": "tmem132a_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "TP53": {
+    "file": "tp53_evidence.json",
+    "evidence_retrieved_on": "2026-03-25",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  },
+  "ZNF678": {
+    "file": "znf678_evidence.json",
+    "evidence_retrieved_on": "2026-12-20",
+    "sources_with_data": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ]
+  }
+}

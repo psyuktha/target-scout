@@ -1,0 +1,200 @@
+{
+  "target_symbol": "C10orf120",
+  "target_ensembl_id": "ENSG00000183559",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.26383655598224853,
+    "raw_value": 0.1456951074374601,
+    "metadata": {
+      "ensembl_id": "ENSG00000183559",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "C10orf120"
+    },
+    "retrieved_at": "2026-12-20T12:58:29.496563",
+    "top_disease_id": "MONDO_0020686",
+    "top_disease_name": "acute tonsillitis",
+    "top_disease_score": 0.1456951074374601,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0020686",
+        "disease_name": "acute tonsillitis",
+        "score": 0.1456951074374601
+      },
+      {
+        "disease_id": "HP_0100582",
+        "disease_name": "Nasal polyposis",
+        "score": 0.13271414839996215
+      },
+      {
+        "disease_id": "MONDO_0006946",
+        "disease_name": "renal osteodystrophy",
+        "score": 0.13271414839996215
+      },
+      {
+        "disease_id": "EFO_0005405",
+        "disease_name": "response to antihypertensive drug",
+        "score": 0.13271414839996215
+      },
+      {
+        "disease_id": "MONDO_0002422",
+        "disease_name": "adamantinoma",
+        "score": 0.03589359548697824
+      },
+      {
+        "disease_id": "MONDO_0008619",
+        "disease_name": "ulna metaphyseal dysplasia syndrome",
+        "score": 0.03394221385424301
+      },
+      {
+        "disease_id": "MONDO_0008660",
+        "disease_name": "autosomal dominant hypophosphatemic rickets",
+        "score": 0.033587417193745694
+      },
+      {
+        "disease_id": "MONDO_0001475",
+        "disease_name": "neutropenia",
+        "score": 0.031956901078328534
+      },
+      {
+        "disease_id": "MONDO_0019642",
+        "disease_name": "vitamin D-dependent rickets, type 2",
+        "score": 0.031695168337760024
+      },
+      {
+        "disease_id": "MONDO_0018570",
+        "disease_name": "hypophosphatasia",
+        "score": 0.030919050642922156
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.1,
+    "raw_value": 0.1,
+    "metadata": {
+      "raw_tdl": "Tdark",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:29.732755",
+    "development_level": "Tdark",
+    "protein_name": "Uncharacterized protein C10orf120",
+    "n_ligands": 0,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.0,
+    "raw_value": 0.0,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "C10orf120"
+    },
+    "retrieved_at": "2026-12-20T12:58:29.013850",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 0,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.0,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.0,
+    "raw_value": 0.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:30.245450",
+    "n_publications": 0,
+    "pmids": [],
+    "query_used": "C10orf120[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Gene",
+      "Genetics",
+      "Immune system",
+      "Immunology",
+      "Exome sequencing",
+      "Pouch",
+      "Candidate gene"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.1123,
+  "score_breakdown": {
+    "genetic_evidence": 0.2638,
+    "druggability_evidence": 0.1,
+    "dependency_evidence": 0.0,
+    "literature_evidence": 0.0
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "low",
+    "biological_score": 0.1123,
+    "actionability_score": 0.1
+  },
+  "explanation": {
+    "target_symbol": "C10orf120",
+    "overall_assessment": "C10orf120 is a low-confidence therapeutic target (aggregate score: 0.112), supported primarily by Open Targets evidence (contribution: 0.09). Overall therapeutic actionability is limited despite strong biological relevance.",
+    "confidence_level": "low",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: acute tonsillitis (score 0.146). Score=0.264 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tdark — almost nothing known about this target. 0 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.100.",
+      "depmap": "Dependent in 0/1186 cancer cell lines (0.0%). Score=0.000.",
+      "pubmed": "No publications found. Literature predominantly covers: Cancer research. Score=0.000."
+    },
+    "supporting_evidence": [
+      "Genetic association: acute tonsillitis (Open Targets score: 0.146)",
+      "Disease breadth: associated with 10 diseases — acute tonsillitis (0.15), Nasal polyposis (0.13), renal osteodystrophy (0.13)",
+      "Druggability: PHAROS level Tdark — 0 drugs, 0 ligands",
+      "Protein: Uncharacterized protein C10orf120",
+      "Cancer dependency: essential in 0/1186 cell lines (0.0%)",
+      "Literature: 0 PubMed publications (query: C10orf120[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Gene, Genetics, Immune system"
+    ],
+    "caveats": [
+      "Tdark target: C10orf120 is poorly characterized in PHAROS — no approved drugs, few known ligands. Significant research investment would be required before this target can be drugged.",
+      "Low overall evidence score (0.112). This target is not strongly supported by current data. Re-evaluate if new experimental data becomes available."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: acute tonsillitis (0.15), Nasal polyposis (0.13), renal osteodystrophy (0.13), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:58:28.906020",
+  "completed_at": "2026-12-20T12:58:30.251975Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.3,
+      "literature_evidence": 0.15
+    }
+  }
+}

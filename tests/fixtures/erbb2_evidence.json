@@ -1,0 +1,210 @@
+{
+  "target_symbol": "ERBB2",
+  "target_ensembl_id": "ENSG00000141736",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.897620228602588,
+    "raw_value": 0.7794787800577996,
+    "metadata": {
+      "ensembl_id": "ENSG00000141736",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "ERBB2"
+    },
+    "retrieved_at": "2026-12-20T12:58:04.511186",
+    "top_disease_id": "MONDO_0005233",
+    "top_disease_name": "non-small cell lung carcinoma",
+    "top_disease_score": 0.7794787800577996,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0005233",
+        "disease_name": "non-small cell lung carcinoma",
+        "score": 0.7794787800577996
+      },
+      {
+        "disease_id": "MONDO_0004992",
+        "disease_name": "cancer",
+        "score": 0.7752610360428737
+      },
+      {
+        "disease_id": "MONDO_0001056",
+        "disease_name": "gastric cancer",
+        "score": 0.7289788450466714
+      },
+      {
+        "disease_id": "MONDO_0004989",
+        "disease_name": "breast carcinoma",
+        "score": 0.6969376810942847
+      },
+      {
+        "disease_id": "MONDO_0005036",
+        "disease_name": "gastric adenocarcinoma",
+        "score": 0.6899080469617432
+      },
+      {
+        "disease_id": "MONDO_0005070",
+        "disease_name": "neoplasm",
+        "score": 0.6779855734283453
+      },
+      {
+        "disease_id": "MONDO_0001187",
+        "disease_name": "urinary bladder cancer",
+        "score": 0.6626939395525648
+      },
+      {
+        "disease_id": "MONDO_0005061",
+        "disease_name": "lung adenocarcinoma",
+        "score": 0.6424271730195722
+      },
+      {
+        "disease_id": "MONDO_0007254",
+        "disease_name": "breast cancer",
+        "score": 0.6350041620742969
+      },
+      {
+        "disease_id": "MONDO_0006244",
+        "disease_name": "HER2 positive breast carcinoma",
+        "score": 0.6204388725651202
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 1.0,
+    "raw_value": 1.0,
+    "metadata": {
+      "raw_tdl": "Tclin",
+      "drug_bonus": 0.08,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:05.045189",
+    "development_level": "Tclin",
+    "protein_name": "Receptor tyrosine-protein kinase erbB-2",
+    "n_ligands": 452,
+    "n_drugs": 16,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.11365935919055647,
+    "raw_value": 0.1137,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "ERBB2"
+    },
+    "retrieved_at": "2026-12-20T12:58:03.898030",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 224,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 1,
+    "is_common_essential": false,
+    "dependency_fraction": 0.1889,
+    "selectivity_fraction": 0.0008
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.8796775239715264,
+    "raw_value": 25025.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:05.814465",
+    "n_publications": 25025,
+    "pmids": [
+      "39062682",
+      "41512870",
+      "39067134",
+      "24508693",
+      "31548601",
+      "29967253",
+      "42532350",
+      "34969515",
+      "34969516",
+      "25712293"
+    ],
+    "query_used": "ERBB2[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Breast cancer",
+      "Carcinogenesis",
+      "Gene",
+      "Lapatinib",
+      "Trastuzumab",
+      "Untranslated region",
+      "Messenger RNA"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Breast cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.6802,
+  "score_breakdown": {
+    "genetic_evidence": 0.8976,
+    "druggability_evidence": 1.0,
+    "dependency_evidence": 0.1137,
+    "literature_evidence": 0.8797
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "high",
+    "biological_score": 0.6802,
+    "actionability_score": 1.0
+  },
+  "explanation": {
+    "target_symbol": "ERBB2",
+    "overall_assessment": "ERBB2 is a high-confidence therapeutic target (aggregate score: 0.680), supported primarily by Open Targets evidence (contribution: 0.31).",
+    "confidence_level": "high",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: non-small cell lung carcinoma (score 0.779). Score=0.898 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tclin — approved drugs exist for this target. 16 drugs, 452 ligands. Linked to 0 diseases. Score=1.000.",
+      "depmap": "Dependent in 224/1186 cancer cell lines (18.9%), of which 1 (0.1%) are strongly selective (cancer-type-specific). Score=0.114.",
+      "pubmed": "25,025 publications — landmark gene in the field. Literature predominantly covers: Cancer research, Breast cancer. Score=0.880."
+    },
+    "supporting_evidence": [
+      "Genetic association: cancer (Open Targets score: 0.775)",
+      "Disease breadth: associated with 10 diseases — non-small cell lung carcinoma (0.78), cancer (0.78), gastric cancer (0.73)",
+      "Druggability: PHAROS level Tclin — 16 drugs, 452 ligands",
+      "Protein: Receptor tyrosine-protein kinase erbB-2",
+      "Cancer dependency: essential in 224/1186 cell lines (18.9%)",
+      "Selective essentiality: 1 lines show cancer-type-specific dependence",
+      "Literature: 25,025 PubMed publications (query: ERBB2[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Breast cancer, Carcinogenesis, Gene"
+    ],
+    "caveats": [],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: non-small cell lung carcinoma (0.78), cancer (0.78), gastric cancer (0.73), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:58:03.724830",
+  "completed_at": "2026-12-20T12:58:05.821605Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.3,
+      "literature_evidence": 0.15
+    }
+  }
+}
