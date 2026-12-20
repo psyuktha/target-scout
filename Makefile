@@ -9,9 +9,9 @@ dev:
 test:
 	$(PY) -m pytest tests/ --cov
 
-# Not implemented yet: evals/run_evals.py arrives in Phase 4.
+# Offline evals: recorded fixtures + mock LLM, no network. Writes evals/report.json.
 eval:
-	@echo "make eval is not implemented yet (needs evals/run_evals.py, Phase 4)"; exit 1
+	$(PY) evals/run_evals.py --offline
 
 lint:
 	$(PY) -m ruff check .
