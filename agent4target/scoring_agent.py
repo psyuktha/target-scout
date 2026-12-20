@@ -53,6 +53,21 @@ DEFAULT_WEIGHTS: dict[str, float] = {
 }
 
 
+# Weight regimes applied once a target has been classified.
+ONCOGENE_WEIGHTS: dict[str, float] = {
+    "genetic_evidence":      0.35,
+    "dependency_evidence":   0.35,
+    "druggability_evidence": 0.20,
+    "literature_evidence":   0.10,
+}
+
+TUMOR_SUPPRESSOR_WEIGHTS: dict[str, float] = {
+    "genetic_evidence":      0.50,
+    "literature_evidence":   0.30,
+    "pathway_actionability": 0.20,
+}
+
+
 class ScoringAgent:
     """
     Computes aggregate_score for a populated EvidenceBundle.
@@ -122,18 +137,9 @@ class ScoringAgent:
         target_type = self.classify_target(bundle)
 
         if target_type == "oncogene":
-            custom_weights = {
-                "genetic_evidence": 0.35,
-                "dependency_evidence": 0.35,
-                "druggability_evidence": 0.20,
-                "literature_evidence": 0.10,
-            }
+            custom_weights = ONCOGENE_WEIGHTS.copy()
         elif target_type == "tumor_suppressor":
-            custom_weights = {
-                "genetic_evidence": 0.50,
-                "literature_evidence": 0.30,
-                "pathway_actionability": 0.20,
-            }
+            custom_weights = TUMOR_SUPPRESSOR_WEIGHTS.copy()
         else:
             custom_weights = self.weights.copy()
 

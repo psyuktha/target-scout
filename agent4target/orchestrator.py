@@ -29,6 +29,8 @@ from .agents.pharos import PharosAgent
 from .agents.pubmed import PubMedAgent
 from .events import Emit
 from .explanation_agent import ExplanationAgent
+from .fixtures import NoFixtureError, has_fixture, load_fixture
+from .fixtures import data_mode as resolve_data_mode
 from .llm import LLM
 from .planner import plan_node
 from .reflect import MAX_EXTRA_ROUNDS, llm_explain, reflect_node
@@ -42,6 +44,7 @@ from .scoring_agent import ScoringAgent
 from .sources import LABELS, SLOTS, SOURCE_NAMES, SourceName
 from .state import PipelineState
 from .symbols import normalize_gene
+from .tracing import enable_tracing
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +67,16 @@ async def resolve_node(state: PipelineState, config: RunnableConfig) -> dict[str
     logger.info(f"[resolve_node] Resolving: {gene_symbol}")
 
     with events.step(config, "resolve") as info:
-        result = await _resolve(gene_symbol)
+        if state.get("data_mode") == "fixtures":
+            recorded = load_fixture(gene_symbol)
+            result: dict[str, Any] = {
+                "resolution": GeneResolutionResult(
+                    symbol=gene_symbol, ensembl_id=recorded.target_ensembl_id
+                ),
+                "resolution_status": "found",
+            }
+        else:
+            result = await _resolve(gene_symbol)
         res = result["resolution"]
         info["summary"] = (
             f"Ensembl ID {res.ensembl_id}" if res.ensembl_id else "gene could not be resolved"
@@ -173,6 +185,9 @@ async def _collect_sources(
     disease_term = state.get("disease_term", "cancer")
 
     async def fetch(source: SourceName) -> EvidenceItem | None:
+        if state.get("data_mode") == "fixtures":
+            slot: EvidenceItem | None = getattr(load_fixture(gene_symbol), SLOTS[source])
+            return slot
         if source == "open_targets":
             async with OpenTargetsAgent() as ot:
                 return await ot.collect(
@@ -415,6 +430,7 @@ class Orchestrator:
         self.disease_id   = disease_id
         self.disease_term = disease_term
         self.pipeline     = build_pipeline()
+        enable_tracing()
 
     async def run(
         self,
@@ -423,6 +439,7 @@ class Orchestrator:
         *,
         use_llm: bool = False,
         llm: LLM | None = None,
+        data_mode: str | None = None,
     ) -> EvidenceBundle:
         """
         Run the full pipeline for one gene.
@@ -433,6 +450,8 @@ class Orchestrator:
             use_llm:     let the LLM plan sources and review evidence. If no usable `llm` is
                          given (or its calls fail) the deterministic behaviour is used instead.
             llm:         the LLM client (see agent4target.llm.get_llm)
+            data_mode:   "live" or "fixtures" (default: $DATA_MODE, else live). In fixtures mode
+                         recorded evidence is served and no network is used.
 
         Returns:
             Fully populated EvidenceBundle.
@@ -440,8 +459,12 @@ class Orchestrator:
 
         Raises:
             InvalidInputError: the symbol is malformed (see agent4target.symbols).
+            NoFixtureError:    fixtures mode and no recorded fixture for this gene.
         """
         gene_symbol = normalize_gene(gene_symbol)
+        mode = resolve_data_mode(data_mode)
+        if mode == "fixtures" and not has_fixture(gene_symbol):
+            raise NoFixtureError(gene_symbol)
         logger.info(f"[Orchestrator] ══ Starting pipeline for {gene_symbol} ══")
 
         initial_state: PipelineState = {
@@ -449,6 +472,7 @@ class Orchestrator:
             "disease_id":   self.disease_id,
             "disease_term": self.disease_term,
             "use_llm":      use_llm,
+            "data_mode":    mode,
             "errors":       [],
             "fallbacks":    [],
         }

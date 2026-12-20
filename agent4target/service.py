@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 
+from .fixtures import NoFixtureError
 from .llm import get_llm
 from .orchestrator import Emit, Orchestrator
 from .schemas import EvidenceBundle, GeneSummary
@@ -26,6 +27,7 @@ __all__ = [
     "MAX_COMPARE_GENES",
     "MIN_COMPARE_GENES",
     "InvalidInputError",
+    "NoFixtureError",
     "analyze_gene",
     "analyze_many",
     "compare_genes",
@@ -42,6 +44,8 @@ async def analyze_gene(
     """
     Run the pipeline for one gene and return its EvidenceBundle.
 
+    DATA_MODE=fixtures serves recorded evidence (and raises NoFixtureError for other genes).
+
     Args:
         gene:    gene symbol, e.g. "BRCA1" (case-insensitive).
         disease: optional disease term used for the literature search (default "cancer").
@@ -50,6 +54,7 @@ async def analyze_gene(
 
     Raises:
         InvalidInputError: the symbol is empty or malformed.
+        NoFixtureError:    DATA_MODE=fixtures and the gene has no recorded fixture.
 
     Source failures never raise; they are reported in `bundle.errors`.
     """

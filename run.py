@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from agent4target.orchestrator import Orchestrator
 from agent4target.schemas import EvidenceBundle
-from agent4target.service import InvalidInputError, analyze_many
+from agent4target.service import InvalidInputError, NoFixtureError, analyze_many
 
 
 def setup_logging(quiet: bool = False) -> None:
@@ -218,7 +218,7 @@ async def main(argv: list[str] | None = None) -> int:
         bundles = await analyze_many(
             genes, use_llm=not args.no_llm, max_concurrent=args.max_concurrent
         )
-    except InvalidInputError as e:
+    except (InvalidInputError, NoFixtureError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 2
 

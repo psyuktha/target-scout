@@ -13,6 +13,7 @@ class PipelineState(TypedDict, total=False):
     disease_id:    str
     disease_term:  str
     use_llm:       bool
+    data_mode:     str   # live | fixtures
 
     # Set by resolve node
     resolution:    GeneResolutionResult

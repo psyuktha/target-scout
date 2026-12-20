@@ -41,7 +41,7 @@ async def score_target(gene: str, disease: str | None = None) -> TargetReport:
     """
     try:
         bundle = await service.analyze_gene(gene, disease=disease, use_llm=False)
-    except service.InvalidInputError as e:
+    except (service.InvalidInputError, service.NoFixtureError) as e:
         raise ToolError(str(e)) from e
     return TargetReport.from_bundle(bundle)
 
@@ -58,7 +58,7 @@ async def compare_targets(genes: list[str]) -> ComparisonResult:
     """
     try:
         summaries = await service.compare_genes(genes, use_llm=False)
-    except service.InvalidInputError as e:
+    except (service.InvalidInputError, service.NoFixtureError) as e:
         raise ToolError(str(e)) from e
     return ComparisonResult(results=summaries)
 

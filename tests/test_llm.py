@@ -320,8 +320,8 @@ def test_numbers_that_match_the_evidence_pass() -> None:
         "It is dependent in 510 of 1186 cancer cell lines.",
         "Open Targets score 0.958.",  # wrong rounding of 0.9572
         "The score is 0.999.",
-        "That is 50% of lines.",
-        "Across 7 databases.",
+        "That is 53% of lines.",
+        "Across 13 databases.",
         "p = 0.05",
     ],
 )

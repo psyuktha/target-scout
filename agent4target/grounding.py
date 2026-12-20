@@ -15,6 +15,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from .schemas import HIGH_THRESHOLD, MEDIUM_THRESHOLD, EvidenceBundle
+from .scoring_agent import DEFAULT_WEIGHTS, ONCOGENE_WEIGHTS, TUMOR_SUPPRESSOR_WEIGHTS
 from .sources import SOURCE_NAMES
 
 _NUMBER = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(%)?(?!\w)")
@@ -50,9 +51,15 @@ def evidence_numbers(bundle: EvidenceBundle) -> set[float]:
     """Every number the explanation is allowed to cite."""
     numbers: set[float] = set()
     _collect(bundle.model_dump(mode="json", exclude={"explanation"}), numbers)
-    # Derived counts and the published tier cut-offs.
+    # Derived counts, the published tier cut-offs and the published scoring weights.
     numbers.update({float(bundle.n_sources()), float(len(SOURCE_NAMES)),
                     HIGH_THRESHOLD, MEDIUM_THRESHOLD})
+    for weights in (DEFAULT_WEIGHTS, ONCOGENE_WEIGHTS, TUMOR_SUPPRESSOR_WEIGHTS):
+        numbers.update(weights.values())
+    # "and 7 more": the diseases left over after listing the top 1-3 associations.
+    if (genetic := bundle.genetic_evidence) is not None:
+        listed = min(3, len(genetic.all_associations))
+        numbers.update(float(genetic.n_diseases - k) for k in range(1, listed + 1))
     return numbers
 
 
