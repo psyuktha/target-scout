@@ -1,7 +1,9 @@
 from __future__ import annotations
+
 import logging
 import math
-from typing import Optional
+from typing import Any
+
 from ..base_agent import BaseAgent
 from ..schemas import DiseaseAssociation, GeneticEvidence
 
@@ -12,7 +14,7 @@ query TopDiseaseAssociations($ensemblId: String!) {
   target(ensemblId: $ensemblId) {
     id
     approvedSymbol
- 
+
     associatedDiseases(
       orderByScore: "score"
       page: { index: 0, size: 10 }
@@ -23,7 +25,7 @@ query TopDiseaseAssociations($ensemblId: String!) {
           name
         }
         score
- 
+
         datatypeScores {
           id
           score
@@ -58,10 +60,10 @@ class OpenTargetsAgent(BaseAgent[GeneticEvidence]):
     async def collect(
         self,
         target_symbol: str,
-        ensembl_id:    str,
+        ensembl_id:    str = "",
         disease_id:    str = "EFO_0000616",  # kept for interface compatibility
-        **kwargs,
-    ) -> Optional[GeneticEvidence]:
+        **kwargs: Any,
+    ) -> GeneticEvidence | None:
         """
         Fetch genetic association evidence for a gene.
 

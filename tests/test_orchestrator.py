@@ -1,0 +1,311 @@
+"""Full graph on mocked data, failure handling, the service layer, and the run.py CLI."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import respx
+
+import run
+from agent4target import service
+from agent4target.agents.pharos import PharosAgent
+from agent4target.orchestrator import MYGENE_URL, Orchestrator
+from agent4target.schemas import GeneSummary, PipelineStatus
+from agent4target.scoring_agent import ScoringAgent
+from tests.conftest import FIXTURE_DIR, load_fixture
+
+MockMygene = Callable[[str, str | None], None]
+PatchAgents = Callable[..., dict[str, list[Any]]]
+
+BRCA1_ENSEMBL = "ENSG00000012048"
+
+
+# --- happy path ------------------------------------------------------------------------
+
+
+async def test_full_graph_on_mocked_data(mock_mygene: MockMygene, patch_agents: PatchAgents) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    calls = patch_agents("BRCA1")
+
+    bundle = await Orchestrator().run("BRCA1")
+
+    assert bundle.status is PipelineStatus.DONE
+    assert bundle.target_ensembl_id == BRCA1_ENSEMBL
+    assert bundle.is_complete()
+    assert bundle.errors == []
+    assert bundle.aggregate_score is not None and 0.0 < bundle.aggregate_score <= 1.0
+    assert bundle.tier() == "HIGH"
+    assert bundle.explanation is not None
+    assert bundle.completed_at is not None
+    # Open Targets got the resolved Ensembl ID.
+    assert calls["open_targets"][0]["ensembl_id"] == BRCA1_ENSEMBL
+
+
+async def test_run_normalises_symbol(mock_mygene: MockMygene, patch_agents: PatchAgents) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+    bundle = await Orchestrator().run("  brca1 ")
+    assert bundle.target_symbol == "BRCA1"
+
+
+async def test_progress_events_in_order(mock_mygene: MockMygene, patch_agents: PatchAgents) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+    events: list[tuple[str, dict[str, Any]]] = []
+
+    await Orchestrator().run("BRCA1", emit=lambda name, data: events.append((name, data)))
+
+    assert [(n, d["step"]) for n, d in events] == [
+        ("step_start", "resolve"),
+        ("step_end", "resolve"),
+        ("step_start", "collect"),
+        ("step_end", "collect"),
+        ("step_start", "score"),
+        ("step_end", "score"),
+        ("step_start", "explain"),
+        ("step_end", "explain"),
+    ]
+    ends = [d for n, d in events if n == "step_end"]
+    assert all(isinstance(d["duration_ms"], int) and d["duration_ms"] >= 0 for d in ends)
+    assert next(d for d in ends if d["step"] == "collect")["summary"] == "4/4 sources returned data"
+    assert all(d["round"] == 1 for n, d in events if n == "step_start")
+
+
+async def test_failing_emit_callback_does_not_break_the_run(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+
+    def broken(name: str, data: dict[str, Any]) -> None:
+        raise RuntimeError("listener exploded")
+
+    bundle = await Orchestrator().run("BRCA1", emit=broken)
+    assert bundle.status is PipelineStatus.DONE
+
+
+# --- failure handling ------------------------------------------------------------------
+
+
+async def test_gene_not_found_skips_open_targets_with_warning(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    """Resolution finds nothing: Open Targets is skipped, the other sources still run."""
+    mock_mygene("BRCA1", None)
+    calls = patch_agents("BRCA1")
+
+    bundle = await Orchestrator().run("BRCA1")
+
+    assert calls["open_targets"] == []
+    assert bundle.genetic_evidence is None
+    assert any("Open Targets skipped" in e for e in bundle.errors)
+    assert bundle.n_sources() == 3
+    assert bundle.aggregate_score is not None and bundle.aggregate_score > 0.0
+    assert bundle.status is PipelineStatus.DONE
+
+
+async def test_gene_not_found_and_no_data_anywhere_scores_zero(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    """Unknown gene: nothing resolves and no source has data -> score 0.000 plus warnings."""
+    mock_mygene("NOTAGENE", None)
+    patch_agents("BRCA1", fail={"open_targets", "pharos", "depmap", "pubmed"})
+
+    bundle = await Orchestrator().run("NOTAGENE")
+
+    assert bundle.aggregate_score == 0.0
+    assert bundle.tier() == "LOW"
+    assert bundle.n_sources() == 0
+    assert any("Open Targets skipped" in e for e in bundle.errors)
+    assert any("No evidence sources" in e for e in bundle.errors)
+    assert bundle.explanation is not None
+    assert bundle.status is PipelineStatus.DONE
+
+
+@respx.mock
+async def test_unreachable_resolver_is_a_warning_not_a_crash(patch_agents: PatchAgents) -> None:
+    respx.get(MYGENE_URL).mock(side_effect=httpx.ConnectError("resolver down"))
+    calls = patch_agents("BRCA1")
+
+    bundle = await Orchestrator().run("BRCA1")
+
+    assert bundle.status is PipelineStatus.DONE
+    assert any("Gene resolution failed" in e for e in bundle.errors)  # carried onto the bundle
+    assert calls["open_targets"] == []
+    assert bundle.n_sources() == 3
+
+
+async def test_one_agent_timing_out_still_finishes_with_warning(
+    mock_mygene: MockMygene, patch_agents: PatchAgents, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+
+    async def times_out(self: PharosAgent, target_symbol: str, **kwargs: Any) -> None:
+        raise httpx.ReadTimeout("PHAROS timed out")
+
+    monkeypatch.setattr(PharosAgent, "collect", times_out)
+
+    bundle = await Orchestrator().run("BRCA1")
+
+    assert bundle.status is PipelineStatus.DONE
+    assert bundle.druggability_evidence is None
+    assert bundle.n_sources() == 3
+    assert any("PHAROS error" in e and "timed out" in e for e in bundle.errors)
+    assert bundle.aggregate_score is not None
+    assert "druggability_evidence" not in bundle.score_breakdown  # missing, not zero
+    assert bundle.explanation is not None
+
+
+async def test_unexpected_pipeline_error_returns_failed_bundle(
+    mock_mygene: MockMygene, patch_agents: PatchAgents, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+
+    def boom(self: ScoringAgent, bundle: Any) -> Any:
+        raise RuntimeError("scoring blew up")
+
+    monkeypatch.setattr(ScoringAgent, "score", boom)
+
+    bundle = await Orchestrator().run("BRCA1")  # must not raise
+    assert bundle.status is PipelineStatus.FAILED
+    assert any("scoring blew up" in e for e in bundle.errors)
+
+
+# --- service layer ---------------------------------------------------------------------
+
+
+async def test_analyze_gene_passes_disease_to_literature_search(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    mock_mygene("BRAF", "ENSG00000157764")
+    calls = patch_agents("KRAS")
+    await service.analyze_gene("braf", disease="melanoma")
+    assert calls["pubmed"][0]["agent"].disease_term == "melanoma"
+    assert calls["pubmed"][0]["symbol"] == "BRAF"
+
+
+async def test_analyze_gene_defaults_disease_to_cancer(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    mock_mygene("BRAF", "ENSG00000157764")
+    calls = patch_agents("KRAS")
+    await service.analyze_gene("BRAF", disease="   ")
+    assert calls["pubmed"][0]["agent"].disease_term == "cancer"
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "BRCA1; DROP", 'X"}) { evil', "A" * 40, "-BRCA1", "BRCA 1"])
+async def test_analyze_gene_rejects_invalid_symbols(bad: str) -> None:
+    with pytest.raises(service.InvalidInputError):
+        await service.analyze_gene(bad)
+
+
+@pytest.mark.parametrize("symbol", ["BRCA1", "HLA-A", "MT-ND1", "C1orf112", "brca1"])
+def test_normalize_gene_accepts_real_symbols(symbol: str) -> None:
+    assert service.normalize_gene(symbol) == symbol.upper()
+
+
+async def test_compare_genes_returns_ranked_summaries(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    mock_mygene("EGFR", "ENSG00000146648")
+    mock_mygene("KRAS", "ENSG00000133703")
+    patch_agents("BRCA1", fail={"pharos"})
+
+    summaries = await service.compare_genes(["EGFR", "KRAS", "egfr"])  # duplicate dropped
+
+    assert len(summaries) == 2
+    assert {s.gene for s in summaries} == {"EGFR", "KRAS"}
+    assert all(isinstance(s, GeneSummary) for s in summaries)
+    scores = [s.aggregate_score or 0.0 for s in summaries]
+    assert scores == sorted(scores, reverse=True)
+    for summary in summaries:
+        assert summary.druggability_score is None  # failed source is None, not 0
+        assert summary.genetic_score is not None
+        assert summary.tier == "HIGH"
+
+
+async def test_compare_genes_requires_genes() -> None:
+    with pytest.raises(service.InvalidInputError):
+        await service.compare_genes([])
+
+
+# --- CLI (run.py) ----------------------------------------------------------------------
+
+
+async def test_cli_no_save_writes_nothing(
+    mock_mygene: MockMygene,
+    patch_agents: PatchAgents,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+
+    code = await run.main(["BRCA1", "--no-llm", "--no-save", "--quiet"])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "AGGREGATE SCORE" in out
+    assert "Saved:" not in out
+    assert list(tmp_path.iterdir()) == []  # not even a results/ folder
+
+
+async def test_cli_out_dir_receives_the_file(
+    mock_mygene: MockMygene,
+    patch_agents: PatchAgents,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+    out_dir = tmp_path / "runs"
+    fixture_before = (FIXTURE_DIR / "brca1_evidence.json").read_bytes()
+
+    code = await run.main(["BRCA1", "--no-llm", "--out-dir", str(out_dir), "--quiet", "--json-only"])
+
+    assert code == 0
+    assert (out_dir / "brca1_evidence.json").exists()
+    assert not (tmp_path / "results").exists()
+    assert (FIXTURE_DIR / "brca1_evidence.json").read_bytes() == fixture_before
+    assert load_fixture("BRCA1").target_symbol == "BRCA1"
+
+
+async def test_cli_output_path_overrides_out_dir(
+    mock_mygene: MockMygene, patch_agents: PatchAgents, tmp_path: Path
+) -> None:
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    patch_agents("BRCA1")
+    target = tmp_path / "custom" / "x.json"
+
+    await run.main(["BRCA1", "--output", str(target), "--out-dir", str(tmp_path / "ignored"), "-q"])
+
+    assert target.exists()
+    assert not (tmp_path / "ignored").exists()
+
+
+async def test_cli_rejects_invalid_symbol(capsys: pytest.CaptureFixture[str]) -> None:
+    code = await run.main(["BAD;SYMBOL", "--no-save", "--quiet"])
+    assert code == 2
+    assert "Invalid gene symbol" in capsys.readouterr().err
+
+
+async def test_cli_multiple_genes_prints_ranking(
+    mock_mygene: MockMygene, patch_agents: PatchAgents, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mock_mygene("EGFR", "ENSG00000146648")
+    mock_mygene("KRAS", "ENSG00000133703")
+    patch_agents("KRAS")
+
+    code = await run.main(["EGFR", "KRAS", "--no-save", "--quiet"])
+
+    assert code == 0
+    assert "RANKING" in capsys.readouterr().out

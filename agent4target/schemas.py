@@ -1,9 +1,17 @@
 from __future__ import annotations
-import math
+
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Literal
+
 from pydantic import BaseModel, Field, model_validator
+
+# Single source of truth for the confidence-tier cut-offs (score >= threshold).
+HIGH_THRESHOLD = 0.65
+MEDIUM_THRESHOLD = 0.35
+
+Tier = Literal["HIGH", "MEDIUM", "LOW"]
+
 
 class EvidenceSource(str, Enum):
     """
@@ -82,8 +90,8 @@ class EvidenceItem(BaseModel):
     source: EvidenceSource
     evidence_type: EvidenceType
     score: float = Field(ge=0.0, le=1.0)
-    raw_value: Optional[float] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    raw_value: float | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
     retrieved_at: datetime = Field(default_factory=datetime.utcnow)
 
 class DiseaseAssociation(BaseModel):
@@ -117,7 +125,7 @@ class GeneticEvidence(EvidenceItem):
     top_disease_id: str
     top_disease_name: str
     top_disease_score: float
-    all_associations: List[DiseaseAssociation] = Field(default_factory=list)
+    all_associations: list[DiseaseAssociation] = Field(default_factory=list)
     n_diseases: int = 0
 
 # =============================================================================
@@ -142,7 +150,7 @@ class DruggabilityEvidence(EvidenceItem):
     source:        EvidenceSource = EvidenceSource.PHAROS
     evidence_type: EvidenceType   = EvidenceType.DRUG_TARGET
     development_level: DevelopmentLevel
-    protein_name: Optional[str] = None
+    protein_name: str | None = None
     n_ligands: int = 0
     n_drugs: int = 0
     n_diseases: int = 0
@@ -205,12 +213,12 @@ class LiteratureEvidence(EvidenceItem):
     source:        EvidenceSource = EvidenceSource.PUBMED
     evidence_type: EvidenceType   = EvidenceType.LITERATURE
     n_publications: int
-    pmids: List[str] = Field(default_factory=list)
-    query_used: Optional[str] = None
-    top_concepts: List[str] = Field(default_factory=list)
-    cancer_types_mentioned: List[str] = Field(default_factory=list)
+    pmids: list[str] = Field(default_factory=list)
+    query_used: str | None = None
+    top_concepts: list[str] = Field(default_factory=list)
+    cancer_types_mentioned: list[str] = Field(default_factory=list)
     n_papers_analyzed: int = 0
-    summary: Optional[str] = None
+    summary: str | None = None
 
 class StructuredExplanation(BaseModel):
     """
@@ -226,7 +234,7 @@ class StructuredExplanation(BaseModel):
     confidence_level: ConfidenceLevel
     # HIGH / MEDIUM / LOW — derived from aggregate_score thresholds.
 
-    score_rationale: Dict[str, str] = Field(default_factory=dict)
+    score_rationale: dict[str, str] = Field(default_factory=dict)
     # Maps each evidence source to a plain-English explanation of why it received its specific score.
     # Key = source name (matching EvidenceBundle field names)
     # Value = one-paragraph explanation with numbers
@@ -249,7 +257,7 @@ class StructuredExplanation(BaseModel):
     #        DNA repair, PARP inhibitors."
     # }
 
-    supporting_evidence: List[str] = Field(default_factory=list)
+    supporting_evidence: list[str] = Field(default_factory=list)
     # Key facts extracted from evidence as a flat list of strings.
     # Each item is one concrete, numbered fact.
     # Used for quick scanning — researcher sees the highlights
@@ -263,7 +271,7 @@ class StructuredExplanation(BaseModel):
     #   "Literature covers: breast cancer, ovarian cancer, DNA repair"
     # ]
 
-    caveats: List[str] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
     # Warnings and red flags found in the evidence.
     # Each caveat is one sentence describing a specific concern.
     # Examples:
@@ -274,7 +282,7 @@ class StructuredExplanation(BaseModel):
     #   "Only 1 of 4 evidence sources returned data - PHAROS and DepMap unavailable during this run."
     # ]
 
-    diseases_summary: Optional[str] = None
+    diseases_summary: str | None = None
     # Example:
     #   "Associated with 8 cancers including breast (0.98), ovarian (0.76), and cervical (0.61) carcinoma."
 
@@ -284,30 +292,30 @@ class EvidenceBundle(BaseModel):
     The primary output object of the Agent4Target pipeline.
     """
     target_symbol: str
-    target_ensembl_id: Optional[str] = None
-    genetic_evidence: Optional[GeneticEvidence] = None
-    druggability_evidence: Optional[DruggabilityEvidence] = None
-    dependency_evidence: Optional[DependencyEvidence] = None
-    literature_evidence: Optional[LiteratureEvidence] = None
-    synthetic_lethality_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
-    pathway_actionability: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    target_ensembl_id: str | None = None
+    genetic_evidence: GeneticEvidence | None = None
+    druggability_evidence: DruggabilityEvidence | None = None
+    dependency_evidence: DependencyEvidence | None = None
+    literature_evidence: LiteratureEvidence | None = None
+    synthetic_lethality_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    pathway_actionability: float | None = Field(default=None, ge=0.0, le=1.0)
 
-    # Computed by ScoringAgent 
-    aggregate_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
-    score_breakdown: Dict[str, float] = Field(default_factory=dict)
-    scoring_result: Optional[dict] = None
+    # Computed by ScoringAgent
+    aggregate_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    score_breakdown: dict[str, float] = Field(default_factory=dict)
+    scoring_result: dict[str, Any] | None = None
 
-    # Computed by ExplanationAgent 
-    explanation: Optional[StructuredExplanation] = None
+    # Computed by ExplanationAgent
+    explanation: StructuredExplanation | None = None
 
-    # Pipeline tracking 
+    # Pipeline tracking
     status: PipelineStatus = PipelineStatus.PENDING
-    errors: List[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
-    metadata: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    completed_at: datetime | None = None
+    metadata: dict[str, Any] | None = Field(default_factory=dict)
 
-    def all_evidence(self) -> List[EvidenceItem]:
+    def all_evidence(self) -> list[EvidenceItem]:
         """
         Returns all non-None evidence items as a flat list.
         Used by ScoringAgent to iterate over available evidence without needing to check each slot individually.
@@ -333,7 +341,7 @@ class EvidenceBundle(BaseModel):
         """
         return self.n_sources() == 4
 
-    def missing_sources(self) -> List[str]:
+    def missing_sources(self) -> list[str]:
         """
         Returns field names of evidence slots that are None.
         """
@@ -345,7 +353,7 @@ class EvidenceBundle(BaseModel):
         }
         return [name for name, val in all_fields.items() if val is None]
 
-    def confidence_tier(self) -> Optional[ConfidenceLevel]:
+    def confidence_tier(self) -> ConfidenceLevel | None:
         """
         Converts aggregate_score to a ConfidenceLevel enum value.
 
@@ -356,13 +364,24 @@ class EvidenceBundle(BaseModel):
         """
         if self.aggregate_score is None:
             return None
-        if self.aggregate_score >= 0.65:
+        if self.aggregate_score >= HIGH_THRESHOLD:
             return ConfidenceLevel.HIGH
-        if self.aggregate_score >= 0.35:
+        if self.aggregate_score >= MEDIUM_THRESHOLD:
             return ConfidenceLevel.MEDIUM
         return ConfidenceLevel.LOW
 
-    def duration_seconds(self) -> Optional[float]:
+    def tier(self) -> Tier | None:
+        """The confidence tier as "HIGH" / "MEDIUM" / "LOW" (None if not scored)."""
+        level = self.confidence_tier()
+        if level is None:
+            return None
+        if level is ConfidenceLevel.HIGH:
+            return "HIGH"
+        if level is ConfidenceLevel.MEDIUM:
+            return "MEDIUM"
+        return "LOW"
+
+    def duration_seconds(self) -> float | None:
         """
         Total pipeline duration in seconds.
         Returns None if pipeline has not completed yet.
@@ -380,13 +399,13 @@ class GeneResolutionResult(BaseModel):
     """
 
     symbol: str
-    ensembl_id: Optional[str] = None
-    entrez_id: Optional[int] = None
-    uniprot_id: Optional[str] = None
+    ensembl_id: str | None = None
+    entrez_id: int | None = None
+    uniprot_id: str | None = None
     resolution_succeeded: bool = True
 
     @model_validator(mode="after")
-    def set_resolution_status(self) -> "GeneResolutionResult":
+    def set_resolution_status(self) -> GeneResolutionResult:
         """
         Automatically set resolution_succeeded = False
         if no Ensembl ID was found.
@@ -395,3 +414,35 @@ class GeneResolutionResult(BaseModel):
             self.resolution_succeeded = False
         return self
 
+
+class GeneSummary(BaseModel):
+    """
+    One row of a multi-gene comparison.
+
+    A source score of None means that source returned no data. It is NOT zero.
+    """
+
+    gene: str
+    tier: Tier | None = None
+    aggregate_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    genetic_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    druggability_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    dependency_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    literature_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    errors: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_bundle(cls, bundle: EvidenceBundle) -> GeneSummary:
+        def score(item: EvidenceItem | None) -> float | None:
+            return item.score if item is not None else None
+
+        return cls(
+            gene=bundle.target_symbol,
+            tier=bundle.tier(),
+            aggregate_score=bundle.aggregate_score,
+            genetic_score=score(bundle.genetic_evidence),
+            druggability_score=score(bundle.druggability_evidence),
+            dependency_score=score(bundle.dependency_evidence),
+            literature_score=score(bundle.literature_evidence),
+            errors=list(bundle.errors),
+        )

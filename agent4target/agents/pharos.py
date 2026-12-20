@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 import logging
-from typing import Optional
+from typing import Any
+
 from ..base_agent import BaseAgent
 from ..schemas import DevelopmentLevel, DruggabilityEvidence
 
@@ -61,8 +63,8 @@ class PharosAgent(BaseAgent[DruggabilityEvidence]):
     async def collect(
         self,
         target_symbol: str,
-        **kwargs,
-    ) -> Optional[DruggabilityEvidence]:
+        **kwargs: Any,
+    ) -> DruggabilityEvidence | None:
         """
         Fetch druggability evidence for a gene from PHAROS.
 
@@ -85,7 +87,6 @@ class PharosAgent(BaseAgent[DruggabilityEvidence]):
                 return None
 
             target_data = data.get("data", {}).get("target")
-            print(target_data)
 
             if not target_data:
                 logger.info(f"[PHAROS] No data for {target_symbol}")
@@ -130,7 +131,7 @@ class PharosAgent(BaseAgent[DruggabilityEvidence]):
                 n_drugs=n_drugs,
                 n_diseases=n_diseases,
                 score=final_score,
-                raw_value=base_score,  
+                raw_value=base_score,
                 metadata={
                     "raw_tdl":       raw_tdl,
                     "drug_bonus":    round(drug_bonus, 4),
@@ -142,7 +143,7 @@ class PharosAgent(BaseAgent[DruggabilityEvidence]):
             logger.error(f"[PHAROS] Failed for {target_symbol}: {e}")
             return None
 
-    def _extract_count(self, counts_list: list, name: str) -> int:
+    def _extract_count(self, counts_list: list[dict[str, Any]], name: str) -> int:
         """
         Find a count by name from PHAROS ligandCounts or diseaseCounts.
 
@@ -160,5 +161,5 @@ class PharosAgent(BaseAgent[DruggabilityEvidence]):
                 for item in counts_list
                 if item and item.get("name", "").lower() == name.lower()
             ),
-            0,  
+            0,
         )

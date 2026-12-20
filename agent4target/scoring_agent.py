@@ -16,9 +16,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
-from .schemas import EvidenceBundle, PipelineStatus
+from .schemas import HIGH_THRESHOLD, MEDIUM_THRESHOLD, EvidenceBundle, PipelineStatus
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +71,7 @@ class ScoringAgent:
         })
     """
 
-    def __init__(self, weights: Optional[dict[str, float]] = None):
+    def __init__(self, weights: dict[str, float] | None = None):
         """
         Args:
             weights: Optional custom weight dict. Keys must match evidence
@@ -221,9 +220,9 @@ class ScoringAgent:
 
         # Compute confidence
         def get_confidence(score: float) -> str:
-            if score >= 0.65:
+            if score >= HIGH_THRESHOLD:
                 return "high"
-            elif score >= 0.35:
+            elif score >= MEDIUM_THRESHOLD:
                 return "medium"
             else:
                 return "low"
@@ -242,7 +241,10 @@ class ScoringAgent:
         direct_target = False
         indirect_target = False
         if target_type == "oncogene":
-            direct_target = bundle.dependency_evidence and bundle.dependency_evidence.score > 0.25
+            direct_target = (
+                bundle.dependency_evidence is not None
+                and bundle.dependency_evidence.score > 0.25
+            )
         elif target_type == "tumor_suppressor":
             indirect_target = True
 
@@ -257,12 +259,15 @@ class ScoringAgent:
 
         bundle.scoring_result = result
 
+        score_summary = ", ".join(
+            f"{slot.split('_')[0]}={value:.3f}" for slot, value in available.items()
+        )
         logger.info(
             f"[Scoring] {bundle.target_symbol}: "
             f"biological_score={result['biological_score']:.3f} "
             f"type={target_type} "
             f"from {len(available)} sources "
-            f"({', '.join(f'{s.split('_')[0]}={v:.3f}' for s, v in available.items())})"
+            f"({score_summary})"
         )
 
         bundle.status = PipelineStatus.DONE

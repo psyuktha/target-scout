@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import Optional
+from typing import Any
 
 from ..base_agent import BaseAgent
 from ..schemas import LiteratureEvidence
@@ -47,10 +47,10 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
     name = "pubmed"
     BASE_URL = PUBMED_BASE_URL
 
-    def __init__(self, disease_term: str = "cancer", max_pmids: int = 10, **kwargs):
+    def __init__(self, disease_term: str = "cancer", max_pmids: int = 10, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self.disease_term = disease_term  
-        self.max_pmids    = max_pmids      
+        self.disease_term = disease_term
+        self.max_pmids    = max_pmids
 
     async def _search_pubmed(self, gene_symbol: str) -> tuple[int, list[str], str]:
         """
@@ -62,14 +62,14 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
             pmids:    list of top paper IDs (up to max_pmids)
             query:    exact query sent to PubMed (for reproducibility)
         """
-        
+
         query = f"{gene_symbol}[Gene] AND {self.disease_term}"
 
         params = {
             "db":       "pubmed",
             "term":     query,
             "retmode":  "json",
-            "retmax":   self.max_pmids,   
+            "retmax":   self.max_pmids,
             "sort":     "relevance",
             "usehistory": "n",
         }
@@ -129,7 +129,7 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
         for work in works:
             for concept in work.get("concepts", []):
                 name  = concept.get("display_name", "")
-                score = concept.get("score", 0.0)  
+                score = concept.get("score", 0.0)
                 if score > 0.3 and name.lower() not in GENERIC_CONCEPTS:
                     concept_counts[name] = concept_counts.get(name, 0) + 1
 
@@ -181,8 +181,8 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
     async def collect(
         self,
         target_symbol: str,
-        **kwargs,
-    ) -> Optional[LiteratureEvidence]:
+        **kwargs: Any,
+    ) -> LiteratureEvidence | None:
         """
         Fetch literature evidence for a gene.
 

@@ -2,6 +2,8 @@
 #
 # Usage:
 #   python run.py BRCA1
+#   python run.py BRCA1 --no-llm --no-save        # print only, write nothing
+#   python run.py BRCA1 --out-dir /tmp/runs       # auto-named file in another folder
 #   python run.py BRCA1 KRAS EGFR TP53
 #   python run.py BRCA1 --output results/brca1.json
 #   python run.py BRCA1 KRAS --output results/ --quiet
@@ -17,9 +19,11 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from agent4target.orchestrator import Orchestrator
+from agent4target.schemas import EvidenceBundle
+from agent4target.service import InvalidInputError, analyze_many
 
 
-def setup_logging(quiet: bool = False):
+def setup_logging(quiet: bool = False) -> None:
     level = logging.WARNING if quiet else logging.INFO
     logging.basicConfig(
         format="%(asctime)s  %(levelname)-8s  %(name)s: %(message)s",
@@ -28,7 +32,7 @@ def setup_logging(quiet: bool = False):
     )
 
 
-def print_bundle_summary(bundle):
+def print_bundle_summary(bundle: EvidenceBundle) -> None:
     """Print a clean human-readable summary of one bundle."""
     sep = "─" * 60
 
@@ -43,7 +47,7 @@ def print_bundle_summary(bundle):
           else "\n  AGGREGATE SCORE:  not computed")
 
     if bundle.scoring_result:
-        print(f"\n  SCORING RESULT:")
+        print("\n  SCORING RESULT:")
         print(json.dumps(bundle.scoring_result, indent=4))
 
     breakdown = {k: v for k, v in bundle.score_breakdown.items()
@@ -65,20 +69,20 @@ def print_bundle_summary(bundle):
     if bundle.explanation:
         exp = bundle.explanation
         print(f"\n  CONFIDENCE:  {exp.confidence_level.value.upper()}")
-        print(f"\n  ASSESSMENT:")
+        print("\n  ASSESSMENT:")
         print(f"    {exp.overall_assessment}")
 
         if exp.supporting_evidence:
-            print(f"\n  SUPPORTING EVIDENCE:")
+            print("\n  SUPPORTING EVIDENCE:")
             for fact in exp.supporting_evidence:
                 print(f"    • {fact}")
 
         if exp.diseases_summary:
-            print(f"\n  DISEASES:")
+            print("\n  DISEASES:")
             print(f"    {exp.diseases_summary}")
 
         if exp.caveats:
-            print(f"\n  CAVEATS:")
+            print("\n  CAVEATS:")
             for caveat in exp.caveats:
                 # Wrap long caveats
                 words = caveat.split()
@@ -93,14 +97,14 @@ def print_bundle_summary(bundle):
                     print(line)
 
     if bundle.errors:
-        print(f"\n  PIPELINE WARNINGS:")
+        print("\n  PIPELINE WARNINGS:")
         for err in bundle.errors:
             print(f"    ! {err}")
 
     print(f"\n{sep}\n")
 
 
-def save_bundle(bundle, output_path: str):
+def save_bundle(bundle: EvidenceBundle, output_path: str) -> Path:
     """Save bundle to JSON. If output_path is a directory, auto-names the file."""
     path = Path(output_path)
 
@@ -118,7 +122,7 @@ def save_bundle(bundle, output_path: str):
     return filepath
 
 
-async def main():
+async def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Agent4Target — therapeutic target evidence aggregator",
         epilog="Examples:\n"
@@ -150,6 +154,23 @@ async def main():
         help="Skip human-readable summary, just save JSON.",
     )
     parser.add_argument(
+        "--out-dir",
+        default="results",
+        help="Directory for auto-named result files (default: results). "
+             "Ignored when --output is given.",
+    )
+    parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Do not write any result files (nothing is written to results/).",
+    )
+    parser.add_argument(
+        "--no-llm",
+        action="store_true",
+        help="Use the deterministic pipeline only (no LLM calls). "
+             "Currently the only mode; the LLM agent is not built yet.",
+    )
+    parser.add_argument(
         "--max-concurrent",
         type=int,
         default=3,
@@ -162,7 +183,7 @@ async def main():
         help="Print the LangGraph pipeline DAG as a Mermaid diagram and exit.",
     )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     setup_logging(quiet=args.quiet)
 
     genes = [g.strip().upper() for g in args.genes]
@@ -170,32 +191,28 @@ async def main():
     print(f"\nAgent4Target — analyzing {len(genes)} gene(s): {', '.join(genes)}")
     print("(This may take 10–30 seconds while fetching from 4 databases)\n")
 
-    orch = Orchestrator()
     if args.graph:
-        mermaid = orch.pipeline.get_graph().draw_mermaid()
+        mermaid = Orchestrator().pipeline.get_graph().draw_mermaid()
         print("LangGraph pipeline DAG in Mermaid format:\n")
         print(mermaid)
-        return
-    
-    if len(genes) == 1:
-        bundle = await orch.run(genes[0])
-        bundles = [bundle]
-    else:
-        bundles = await orch.run_batch(genes, max_concurrent=args.max_concurrent)
+        return 0
+
+    try:
+        bundles = await analyze_many(
+            genes, use_llm=not args.no_llm, max_concurrent=args.max_concurrent
+        )
+    except InvalidInputError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
 
     if not args.json_only:
         for bundle in bundles:
             print_bundle_summary(bundle)
 
-    if args.output:
+    if not args.no_save:
+        target = args.output or args.out_dir.rstrip("/") + "/"
         for bundle in bundles:
-            saved_path = save_bundle(bundle, args.output)
-            print(f"  Saved: {saved_path}")
-    else:
-        # Always save to results/ by default
-        os.makedirs("results", exist_ok=True)
-        for bundle in bundles:
-            saved_path = save_bundle(bundle, "results/")
+            saved_path = save_bundle(bundle, target)
             print(f"  Saved: {saved_path}")
 
     if len(bundles) > 1:
@@ -209,6 +226,8 @@ async def main():
             print(f"  {i:<6} {b.target_symbol:<10} {score_str:<8} {conf_str:<10} {sources}")
         print()
 
+    return 0
+
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(asyncio.run(main()))

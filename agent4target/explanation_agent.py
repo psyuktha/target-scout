@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from .schemas import (
+    HIGH_THRESHOLD,
+    MEDIUM_THRESHOLD,
     ConfidenceLevel,
     DevelopmentLevel,
+    DiseaseAssociation,
     EvidenceBundle,
     PipelineStatus,
     StructuredExplanation,
@@ -20,8 +22,6 @@ logger = logging.getLogger(__name__)
 #   Tbio  + moderate genetics               → ~0.35–0.55
 #   Unknown gene with few papers            → ~0.10–0.30
 
-HIGH_THRESHOLD   = 0.65  # "strong, multi-source evidence"
-MEDIUM_THRESHOLD = 0.35  # "moderate, partial evidence"
 
 
 class ExplanationAgent:
@@ -127,7 +127,7 @@ class ExplanationAgent:
         }[confidence]
 
         # Find the strongest and weakest evidence sources
-        weights = bundle.metadata.get("normalized_weights", {})
+        weights = (bundle.metadata or {}).get("normalized_weights", {})
 
         contributions = {
             k: bundle.score_breakdown.get(k, 0) * weights.get(k, 0)
@@ -135,8 +135,8 @@ class ExplanationAgent:
         }
 
         if contributions:
-            strongest = max(contributions, key=contributions.get)
-            weakest   = min(contributions, key=contributions.get)
+            strongest = max(contributions, key=lambda k: contributions[k])
+            weakest   = min(contributions, key=lambda k: contributions[k])
 
             strongest_label = self._slot_to_label(strongest)
             weakest_label   = self._slot_to_label(weakest)
@@ -164,7 +164,7 @@ class ExplanationAgent:
 
         # Check if tumor suppressor
         is_tumor_suppressor = (
-            bundle.scoring_result and 
+            bundle.scoring_result and
             bundle.scoring_result.get("target_type") == "tumor_suppressor"
         )
 
@@ -269,7 +269,7 @@ class ExplanationAgent:
                 )
 
             is_tumor_suppressor = (
-                bundle.scoring_result and 
+                bundle.scoring_result and
                 bundle.scoring_result.get("target_type") == "tumor_suppressor"
             )
 
@@ -388,7 +388,6 @@ class ExplanationAgent:
                 "Consider combination strategies or selective delivery."
             )
 
-        ge = bundle.genetic_evidence
         lit = bundle.literature_evidence
         if (
             dep is not None
@@ -434,7 +433,7 @@ class ExplanationAgent:
 
         return caveats
 
-    def _build_diseases_summary(self, bundle: EvidenceBundle) -> Optional[str]:
+    def _build_diseases_summary(self, bundle: EvidenceBundle) -> str | None:
         """
         Brief summary of disease associations from Open Targets.
         Only generated if multiple disease associations are present.
@@ -461,7 +460,7 @@ class ExplanationAgent:
         )
 
     @staticmethod
-    def _prioritize_disease(diseases):
+    def _prioritize_disease(diseases: list[DiseaseAssociation]) -> DiseaseAssociation:
         # Prefer cancer over rare syndromes
         for d in diseases:
             if "cancer" in d.disease_name.lower():

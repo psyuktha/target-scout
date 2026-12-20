@@ -11,32 +11,74 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
-from typing import Optional, TypedDict
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from typing import Any, TypedDict
+
 import httpx
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, StateGraph
 
-from .agents.depmap      import DepMapAgent
+from .agents.depmap import DepMapAgent
 from .agents.opentargets import OpenTargetsAgent
-from .agents.pharos      import PharosAgent
-from .agents.pubmed      import PubMedAgent
-from .explanation_agent  import ExplanationAgent
-from .schemas            import (
+from .agents.pharos import PharosAgent
+from .agents.pubmed import PubMedAgent
+from .explanation_agent import ExplanationAgent
+from .schemas import (
+    DependencyEvidence,
+    DruggabilityEvidence,
     EvidenceBundle,
     GeneResolutionResult,
+    GeneticEvidence,
+    LiteratureEvidence,
     PipelineStatus,
 )
-from .scoring_agent      import ScoringAgent
+from .scoring_agent import ScoringAgent
 
 logger = logging.getLogger(__name__)
 
+# Progress callback: emit(event_name, data). Passed through config["configurable"]["emit"]
+# so the nodes themselves stay free of any UI/transport concerns.
+Emit = Callable[[str, dict[str, Any]], None]
+
 MYGENE_URL = "https://mygene.info/v3/query"
 
+def _emit(config: RunnableConfig | None, event: str, data: dict[str, Any]) -> None:
+    """Send a progress event if a callback was supplied. Never lets a callback break a run."""
+    emit = ((config or {}).get("configurable") or {}).get("emit")
+    if emit is None:
+        return
+    try:
+        emit(event, data)
+    except Exception:  # noqa: BLE001 - a broken listener must not fail the pipeline
+        logger.exception("[emit] callback raised for event %r", event)
+
+
+@contextmanager
+def _step(config: RunnableConfig | None, step: str, round_: int = 1) -> Iterator[dict[str, str]]:
+    """Emit step_start / step_end (with duration) around a node body."""
+    _emit(config, "step_start", {"step": step, "round": round_})
+    started = time.perf_counter()
+    info = {"summary": ""}
+    yield info
+    _emit(
+        config,
+        "step_end",
+        {
+            "step": step,
+            "duration_ms": int((time.perf_counter() - started) * 1000),
+            "summary": info["summary"],
+        },
+    )
+
+
 class PipelineState(TypedDict, total=False):
-    # Input 
+    # Input
     gene_symbol:   str
-    disease_id:    str        
-    disease_term:  str        
+    disease_id:    str
+    disease_term:  str
 
     # Set by resolve node
     resolution:    GeneResolutionResult
@@ -48,7 +90,9 @@ class PipelineState(TypedDict, total=False):
     # Set by explain node (same)
     errors:        list[str]
 
-async def resolve_node(state: PipelineState) -> dict:
+async def resolve_node(
+    state: PipelineState, config: RunnableConfig
+) -> dict[str, Any]:
     """
     Node 1: Resolve gene symbol → database identifiers via MyGene.info.
 
@@ -61,6 +105,16 @@ async def resolve_node(state: PipelineState) -> dict:
     gene_symbol = state["gene_symbol"]
     logger.info(f"[resolve_node] Resolving: {gene_symbol}")
 
+    with _step(config, "resolve") as info:
+        result = await _resolve(gene_symbol)
+        res = result["resolution"]
+        info["summary"] = (
+            f"Ensembl ID {res.ensembl_id}" if res.ensembl_id else "gene could not be resolved"
+        )
+    return result
+
+
+async def _resolve(gene_symbol: str) -> dict[str, Any]:
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
@@ -122,7 +176,9 @@ async def resolve_node(state: PipelineState) -> dict:
         }
 
 
-async def collect_node(state: PipelineState) -> dict:
+async def collect_node(
+    state: PipelineState, config: RunnableConfig
+) -> dict[str, Any]:
     """
     Node 2: Run all 4 evidence agents in parallel.
 
@@ -144,9 +200,25 @@ async def collect_node(state: PipelineState) -> dict:
         target_symbol=gene_symbol,
         target_ensembl_id=resolution.ensembl_id,
         status=PipelineStatus.COLLECTING,
+        # Warnings raised earlier (e.g. the resolver was unreachable) belong on the bundle.
+        errors=list(state.get("errors", [])),
     )
+    with _step(config, "collect") as info:
+        await _collect_into(bundle, resolution, gene_symbol, disease_id, disease_term)
+        info["summary"] = f"{bundle.n_sources()}/4 sources returned data"
 
-    async def run_opentargets():
+    return {"bundle": bundle}
+
+
+async def _collect_into(
+    bundle: EvidenceBundle,
+    resolution: GeneResolutionResult,
+    gene_symbol: str,
+    disease_id: str,
+    disease_term: str,
+) -> None:
+
+    async def run_opentargets() -> GeneticEvidence | None:
         if not resolution.ensembl_id:
             bundle.errors.append(
                 "Open Targets skipped — Ensembl ID could not be resolved"
@@ -164,7 +236,7 @@ async def collect_node(state: PipelineState) -> dict:
             bundle.errors.append(f"Open Targets error: {e}")
             return None
 
-    async def run_pharos():
+    async def run_pharos() -> DruggabilityEvidence | None:
         try:
             async with PharosAgent() as agent:
                 return await agent.collect(target_symbol=gene_symbol)
@@ -173,7 +245,7 @@ async def collect_node(state: PipelineState) -> dict:
             bundle.errors.append(f"PHAROS error: {e}")
             return None
 
-    async def run_depmap():
+    async def run_depmap() -> DependencyEvidence | None:
         try:
             agent = DepMapAgent()
             return await agent.collect(target_symbol=gene_symbol)
@@ -182,7 +254,7 @@ async def collect_node(state: PipelineState) -> dict:
             bundle.errors.append(f"DepMap error: {e}")
             return None
 
-    async def run_pubmed():
+    async def run_pubmed() -> LiteratureEvidence | None:
         try:
             async with PubMedAgent(disease_term=disease_term) as agent:
                 return await agent.collect(target_symbol=gene_symbol)
@@ -206,10 +278,8 @@ async def collect_node(state: PipelineState) -> dict:
     n = bundle.n_sources()
     logger.info(f"[collect_node] {gene_symbol}: {n}/4 agents returned data")
 
-    return {"bundle": bundle}
 
-
-def score_node(state: PipelineState) -> dict:
+def score_node(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
     """
     Node 3: Compute aggregate_score from collected evidence.
 
@@ -222,13 +292,18 @@ def score_node(state: PipelineState) -> dict:
     bundle = state["bundle"]
     logger.info(f"[score_node] Scoring {bundle.target_symbol}")
 
-    scoring_agent = ScoringAgent()
-    bundle = scoring_agent.score(bundle)
+    with _step(config, "score") as info:
+        bundle = ScoringAgent().score(bundle)
+        info["summary"] = (
+            f"aggregate score {bundle.aggregate_score:.3f}"
+            if bundle.aggregate_score is not None
+            else "not scored"
+        )
 
     return {"bundle": bundle}
 
 
-def explain_node(state: PipelineState) -> dict:
+def explain_node(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
     """
     Node 4: Generate structured explanation from scored bundle.
 
@@ -240,14 +315,14 @@ def explain_node(state: PipelineState) -> dict:
     bundle = state["bundle"]
     logger.info(f"[explain_node] Explaining {bundle.target_symbol}")
 
-    explanation_agent = ExplanationAgent()
-    bundle = explanation_agent.explain(bundle)
-
-    bundle.completed_at = datetime.now(timezone.utc)
+    with _step(config, "explain") as info:
+        bundle = ExplanationAgent().explain(bundle)
+        bundle.completed_at = datetime.now(UTC)
+        info["summary"] = f"tier {bundle.tier()}"
 
     return {"bundle": bundle}
 
-def build_pipeline():
+def build_pipeline() -> Any:
     """
     Construct and compile the LangGraph pipeline.
     Returns a compiled graph ready to invoke.
@@ -281,8 +356,7 @@ class Orchestrator:
         bundle = await orch.run("BRCA1")
         print(bundle.aggregate_score)
 
-    Batch:
-        bundles = await orch.run_batch(["BRCA1", "KRAS", "EGFR"])
+    For several genes use agent4target.service.analyze_many().
     """
 
     def __init__(
@@ -294,12 +368,13 @@ class Orchestrator:
         self.disease_term = disease_term
         self.pipeline     = build_pipeline()
 
-    async def run(self, gene_symbol: str) -> EvidenceBundle:
+    async def run(self, gene_symbol: str, emit: Emit | None = None) -> EvidenceBundle:
         """
         Run the full pipeline for one gene.
 
         Args:
             gene_symbol: e.g. "BRCA1"
+            emit:        optional progress callback, emit(event_name, data)
 
         Returns:
             Fully populated EvidenceBundle.
@@ -316,8 +391,10 @@ class Orchestrator:
         }
 
         try:
-            final_state = await self.pipeline.ainvoke(initial_state)
-            bundle = final_state["bundle"]
+            final_state = await self.pipeline.ainvoke(
+                initial_state, config={"configurable": {"emit": emit}}
+            )
+            bundle: EvidenceBundle = final_state["bundle"]
 
             logger.info(
                 f"[Orchestrator] ══ {gene_symbol} complete: "
@@ -335,46 +412,10 @@ class Orchestrator:
                 target_symbol=gene_symbol,
                 status=PipelineStatus.FAILED,
                 errors=[f"Pipeline error: {e}"],
-                completed_at=datetime.now(timezone.utc),
+                completed_at=datetime.now(UTC),
             )
             return bundle
 
-    async def run_batch(
-        self,
-        gene_symbols:   list[str],
-        max_concurrent: int = 3,
-    ) -> list[EvidenceBundle]:
-        """
-        Run the pipeline for multiple genes concurrently.
-
-        Args:
-            gene_symbols:   e.g. ["BRCA1", "KRAS", "EGFR"]
-            max_concurrent: max genes running simultaneously (default 3)
-
-        Returns:
-            List of EvidenceBundle sorted by aggregate_score descending.
-        """
-        logger.info(
-            f"[Orchestrator] Batch: {len(gene_symbols)} genes, "
-            f"max_concurrent={max_concurrent}"
-        )
-
-        semaphore = asyncio.Semaphore(max_concurrent)
-
-        async def run_with_semaphore(gene: str) -> EvidenceBundle:
-            async with semaphore:
-                return await self.run(gene)
-
-        results = await asyncio.gather(
-            *[run_with_semaphore(g) for g in gene_symbols]
-        )
-
-        return sorted(
-            results,
-            key=lambda b: b.aggregate_score or 0.0,
-            reverse=True,
-        )
-
-    def print_graph(self):
+    def print_graph(self) -> None:
         """Print the pipeline DAG as a Mermaid diagram."""
         print(self.pipeline.get_graph().draw_mermaid())

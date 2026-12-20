@@ -54,8 +54,8 @@ SUPPORTING EVIDENCE:
 
 ```bash
 # Clone the repository
-git clone https://github.com/[your-github-handle]/agent4target.git
-cd agent4target
+git clone https://github.com/psyuktha/target-scout.git
+cd target-scout
 
 # Create a virtual environment
 python -m venv venv
@@ -106,7 +106,7 @@ python run.py BRCA1 --quiet --json-only
 python run.py --graph
 ```
 
-Results are always auto-saved to `results/` as `{gene}_evidence.json`.
+Results are auto-saved to `results/` as `{gene}_evidence.json` (use `--out-dir` to change the folder, or `--no-save` to write nothing). `results/` is git-ignored.
 
 ---
 
@@ -118,6 +118,9 @@ Results are always auto-saved to `results/` as `{gene}_evidence.json`.
 | `--output / -o` | path | File path for single gene or directory for multiple |
 | `--quiet / -q` | flag | Suppress progress logs, show only final results |
 | `--json-only` | flag | Skip terminal summary, only save JSON |
+| `--no-save` | flag | Do not write any result files |
+| `--out-dir` | path | Directory for auto-named result files (default: `results/`) |
+| `--no-llm` | flag | Deterministic pipeline only (currently the only mode) |
 | `--max-concurrent` | int | Max genes processed simultaneously in batch mode (default: 3) |
 | `--graph` | flag | Print LangGraph pipeline DAG as Mermaid diagram and exit |
 

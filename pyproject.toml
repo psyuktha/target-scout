@@ -1,0 +1,50 @@
+[project]
+name = "agent4target"
+version = "0.1.0"
+description = "Multi-agent therapeutic target scoring from public biological databases (TargetScout)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+
+[tool.setuptools]
+packages = ["agent4target", "agent4target.agents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["agent4target"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["agent4target"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["langgraph.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["venv", ".venv", "ui", "mlruns"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",   # long lines in docstrings/comments are prose, not code
+    "UP042",  # keep (str, Enum): StrEnum changes str() output, a behaviour change
+]
+
+[tool.ruff.lint.per-file-ignores]
+"run.py" = ["E402"]
