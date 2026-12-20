@@ -80,7 +80,7 @@ async def _resolve(gene_symbol: str) -> dict[str, Any]:
                 params={
                     "q":       gene_symbol,
                     "species": "human",
-                    "fields":  "ensembl.gene,entrezgene,uniprot",
+                    "fields":  "symbol,ensembl.gene,entrezgene,uniprot",
                     "size":    1,
                 },
             )
@@ -90,9 +90,28 @@ async def _resolve(gene_symbol: str) -> dict[str, Any]:
         hits = data.get("hits", [])
         if not hits:
             logger.warning(f"[resolve_node] '{gene_symbol}' not found in MyGene.info")
-            return {"resolution": GeneResolutionResult(symbol=gene_symbol)}
+            return {
+                "resolution": GeneResolutionResult(symbol=gene_symbol),
+                "resolution_status": "not_found",
+            }
 
         hit = hits[0]
+
+        # Resolution must be exact: MyGene also resolves aliases (HER2 -> ERBB2), but the other
+        # sources are queried by symbol, so an alias would mix two different identities.
+        returned = hit.get("symbol")
+        if isinstance(returned, str) and returned.upper() != gene_symbol.upper():
+            logger.warning(
+                f"[resolve_node] '{gene_symbol}' is an alias of {returned}, not an official symbol"
+            )
+            return {
+                "resolution": GeneResolutionResult(symbol=gene_symbol),
+                "resolution_status": "not_found",
+                "errors": [
+                    f"'{gene_symbol}' is not an official gene symbol "
+                    f"(MyGene resolves it to {returned}); use {returned}"
+                ],
+            }
 
         # Ensembl ID can be dict or list of dicts
         ensembl_raw = hit.get("ensembl", {})
@@ -124,12 +143,13 @@ async def _resolve(gene_symbol: str) -> dict[str, Any]:
             f"[resolve_node] {gene_symbol} → "
             f"Ensembl={ensembl_id}, Entrez={entrez_id}"
         )
-        return {"resolution": resolution}
+        return {"resolution": resolution, "resolution_status": "found"}
 
     except Exception as e:
         logger.error(f"[resolve_node] Failed for {gene_symbol}: {e}")
         return {
             "resolution": GeneResolutionResult(symbol=gene_symbol),
+            "resolution_status": "unavailable",
             "errors":     [f"Gene resolution failed: {e}"],
         }
 
@@ -237,6 +257,11 @@ async def collect_node(state: PipelineState, config: RunnableConfig) -> dict[str
     else:
         bundle = existing
         bundle.status = PipelineStatus.COLLECTING
+    # "found" | "not_found" (the resolver answered: no such gene) | "unavailable" (it did not).
+    bundle.metadata = {
+        **(bundle.metadata or {}),
+        "resolution": state.get("resolution_status", "found"),
+    }
 
     if round_ == 1:
         wanted = set(state.get("plan", SOURCE_NAMES))

@@ -16,6 +16,7 @@ class PipelineState(TypedDict, total=False):
 
     # Set by resolve node
     resolution:    GeneResolutionResult
+    resolution_status: str   # found | not_found | unavailable
 
     # Set by plan node: sources to query in the first round, and why
     plan:          list[str]

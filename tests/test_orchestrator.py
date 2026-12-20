@@ -150,6 +150,62 @@ async def test_unreachable_resolver_is_a_warning_not_a_crash(patch_agents: Patch
     assert bundle.n_sources() == 3
 
 
+async def test_resolution_status_found_is_recorded_on_the_bundle(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    patch_agents("BRCA1")
+    mock_mygene("BRCA1", BRCA1_ENSEMBL)
+    bundle = await Orchestrator().run("BRCA1")
+    assert bundle.metadata is not None and bundle.metadata["resolution"] == "found"
+
+
+async def test_resolver_answering_no_hits_is_not_found(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    mock_mygene("NOSUCHGENE", None)
+    patch_agents("BRCA1", fail={"open_targets", "pharos", "depmap", "pubmed"})
+    bundle = await Orchestrator().run("NOSUCHGENE")
+    assert bundle.metadata is not None and bundle.metadata["resolution"] == "not_found"
+
+
+@respx.mock
+async def test_unreachable_resolver_is_unavailable_not_not_found(patch_agents: PatchAgents) -> None:
+    respx.get(MYGENE_URL).mock(side_effect=httpx.ConnectError("down"))
+    patch_agents("BRCA1")
+    bundle = await Orchestrator().run("BRCA1")
+    assert bundle.metadata is not None and bundle.metadata["resolution"] == "unavailable"
+
+
+@respx.mock
+async def test_an_alias_is_not_resolved_to_a_different_gene(patch_agents: PatchAgents) -> None:
+    """MyGene resolves HER2 to ERBB2; that must not silently analyse a different symbol."""
+    respx.get(MYGENE_URL).mock(
+        return_value=httpx.Response(
+            200, json={"hits": [{"symbol": "ERBB2", "ensembl": {"gene": "ENSG00000141736"}}]}
+        )
+    )
+    calls = patch_agents("BRCA1")
+    bundle = await Orchestrator().run("HER2")
+    assert bundle.metadata is not None and bundle.metadata["resolution"] == "not_found"
+    assert bundle.target_ensembl_id is None
+    assert calls["open_targets"] == []  # never queried with ERBB2's ID under the name HER2
+    assert any("use ERBB2" in e for e in bundle.errors)
+
+
+@respx.mock
+async def test_resolver_hit_with_matching_symbol_is_found_case_insensitively(
+    patch_agents: PatchAgents,
+) -> None:
+    respx.get(MYGENE_URL).mock(
+        return_value=httpx.Response(
+            200, json={"hits": [{"symbol": "C10orf120", "ensembl": {"gene": "ENSG00000183559"}}]}
+        )
+    )
+    patch_agents("BRCA1")
+    bundle = await Orchestrator().run("c10orf120")
+    assert bundle.target_ensembl_id == "ENSG00000183559"
+
+
 async def test_one_agent_timing_out_still_finishes_with_warning(
     mock_mygene: MockMygene, patch_agents: PatchAgents, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -110,7 +110,9 @@ def mock_mygene() -> Iterator[Callable[[str, str | None], None]]:
 
         def mock(gene: str, ensembl_id: str | None) -> None:
             hits: list[dict[str, Any]] = (
-                [{"ensembl": {"gene": ensembl_id}, "entrezgene": "672"}] if ensembl_id else []
+                [{"symbol": gene, "ensembl": {"gene": ensembl_id}, "entrezgene": "672"}]
+                if ensembl_id
+                else []
             )
             router.get(MYGENE_URL, params__contains={"q": gene}).mock(
                 return_value=httpx.Response(200, json={"hits": hits})
