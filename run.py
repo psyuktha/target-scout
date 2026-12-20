@@ -186,7 +186,7 @@ async def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     setup_logging(quiet=args.quiet)
 
-    genes = [g.strip().upper() for g in args.genes]
+    genes = [g.strip() for g in args.genes]  # canonical casing is applied by the service
 
     print(f"\nAgent4Target — analyzing {len(genes)} gene(s): {', '.join(genes)}")
     print("(This may take 10–30 seconds while fetching from 4 databases)\n")

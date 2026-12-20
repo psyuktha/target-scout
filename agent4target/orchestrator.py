@@ -36,6 +36,7 @@ from .schemas import (
     PipelineStatus,
 )
 from .scoring_agent import ScoringAgent
+from .symbols import normalize_gene
 
 logger = logging.getLogger(__name__)
 
@@ -378,9 +379,12 @@ class Orchestrator:
 
         Returns:
             Fully populated EvidenceBundle.
-            Never raises — errors are in bundle.errors.
+            Source failures never raise; they are reported in bundle.errors.
+
+        Raises:
+            InvalidInputError: the symbol is malformed (see agent4target.symbols).
         """
-        gene_symbol = gene_symbol.strip().upper()
+        gene_symbol = normalize_gene(gene_symbol)
         logger.info(f"[Orchestrator] ══ Starting pipeline for {gene_symbol} ══")
 
         initial_state: PipelineState = {

@@ -11,28 +11,20 @@ planner/reflect nodes are added: the pipeline is still fully deterministic.
 from __future__ import annotations
 
 import asyncio
-import re
 
 from .orchestrator import Emit, Orchestrator
 from .schemas import EvidenceBundle, GeneSummary
-
-# HGNC-style symbols plus a little slack (e.g. "HLA-A", "C1orf112", "MT-ND1"). The symbol is
-# interpolated into a GraphQL query string by the PHAROS agent, so anything else is rejected.
-_GENE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$")
+from .symbols import InvalidInputError, normalize_gene
 
 DEFAULT_MAX_CONCURRENT = 3
 
-
-class InvalidInputError(ValueError):
-    """The caller supplied a gene symbol (or gene list) that cannot be analysed."""
-
-
-def normalize_gene(gene: str) -> str:
-    """Strip, upper-case and validate a gene symbol."""
-    symbol = gene.strip().upper()
-    if not _GENE_PATTERN.match(symbol):
-        raise InvalidInputError(f"Invalid gene symbol: {gene!r}")
-    return symbol
+__all__ = [
+    "InvalidInputError",
+    "analyze_gene",
+    "analyze_many",
+    "compare_genes",
+    "normalize_gene",
+]
 
 
 async def analyze_gene(

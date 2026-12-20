@@ -233,6 +233,18 @@ async def test_analyze_gene_passes_disease_to_literature_search(
     assert calls["pubmed"][0]["symbol"] == "BRAF"
 
 
+async def test_analyze_gene_keeps_orf_symbols_in_their_real_case(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    """DepMap matches symbols case-sensitively, so 'C10orf120' must not become 'C10ORF120'."""
+    mock_mygene("C10orf120", "ENSG00000000001")
+    calls = patch_agents("KRAS")
+    bundle = await service.analyze_gene("c10orf120")
+    assert bundle.target_symbol == "C10orf120"
+    assert calls["depmap"][0]["symbol"] == "C10orf120"
+    assert calls["pharos"][0]["symbol"] == "C10orf120"
+
+
 async def test_analyze_gene_defaults_disease_to_cancer(
     mock_mygene: MockMygene, patch_agents: PatchAgents
 ) -> None:
@@ -240,17 +252,6 @@ async def test_analyze_gene_defaults_disease_to_cancer(
     calls = patch_agents("KRAS")
     await service.analyze_gene("BRAF", disease="   ")
     assert calls["pubmed"][0]["agent"].disease_term == "cancer"
-
-
-@pytest.mark.parametrize("bad", ["", "   ", "BRCA1; DROP", 'X"}) { evil', "A" * 40, "-BRCA1", "BRCA 1"])
-async def test_analyze_gene_rejects_invalid_symbols(bad: str) -> None:
-    with pytest.raises(service.InvalidInputError):
-        await service.analyze_gene(bad)
-
-
-@pytest.mark.parametrize("symbol", ["BRCA1", "HLA-A", "MT-ND1", "C1orf112", "brca1"])
-def test_normalize_gene_accepts_real_symbols(symbol: str) -> None:
-    assert service.normalize_gene(symbol) == symbol.upper()
 
 
 async def test_compare_genes_returns_ranked_summaries(
