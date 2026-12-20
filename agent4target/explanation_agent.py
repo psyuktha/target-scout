@@ -12,6 +12,7 @@ from .schemas import (
     PipelineStatus,
     StructuredExplanation,
 )
+from .sources import SOURCE_FOR_SLOT, SOURCE_NAMES
 
 logger = logging.getLogger(__name__)
 
@@ -399,12 +400,17 @@ class ExplanationAgent:
                 f"Tumor suppressor biology: {bundle.target_symbol} is frequently inactivated in cancer, resulting in low dependency scores. This limits direct drug targeting but enables indirect strategies such as synthetic lethality."
             )
 
-        if bundle.druggability_evidence is None:
+        queried = set((bundle.metadata or {}).get("sources_queried", SOURCE_NAMES))
+
+        if bundle.druggability_evidence is None and "pharos" in queried:
             caveats.append(
                 "PHAROS data unavailable — druggability could not be assessed. "
                 "Manually check PHAROS (pharos.nih.gov) for this target."
             )
-        elif bundle.druggability_evidence.development_level == DevelopmentLevel.TDARK:
+        elif (
+            bundle.druggability_evidence is not None
+            and bundle.druggability_evidence.development_level == DevelopmentLevel.TDARK
+        ):
             caveats.append(
                 f"Tdark target: {bundle.target_symbol} is poorly characterized "
                 f"in PHAROS — no approved drugs, few known ligands. "
@@ -412,7 +418,16 @@ class ExplanationAgent:
                 f"this target can be drugged."
             )
 
-        missing = bundle.missing_sources()
+        not_queried = [
+            slot for slot in bundle.missing_sources() if SOURCE_FOR_SLOT[slot] not in queried
+        ]
+        if not_queried:
+            caveats.append(
+                f"Not queried: {', '.join(self._slot_to_label(s) for s in not_queried)} "
+                f"(skipped by the planner as unlikely to add information)."
+            )
+
+        missing = [s for s in bundle.missing_sources() if s not in not_queried]
         if missing:
             missing_labels = [self._slot_to_label(s) for s in missing]
             caveats.append(

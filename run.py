@@ -96,6 +96,22 @@ def print_bundle_summary(bundle: EvidenceBundle) -> None:
                 if line.strip():
                     print(line)
 
+    agent = (bundle.metadata or {}).get("agent")
+    if agent:
+        llm = agent["llm"]
+        reflection = agent.get("reflection", {})
+        print("\n  AGENT:")
+        print(f"    LLM:          {llm['provider']} / {llm['model']}" if llm
+              else "    LLM:          none available (deterministic fallback)")
+        print(f"    Plan:         {', '.join(agent['plan'])}")
+        if agent.get("plan_reason"):
+            print(f"                  {agent['plan_reason']}")
+        print(f"    Rounds:       {agent['rounds']}   last reflect: "
+              f"{reflection.get('action', '?')} - {reflection.get('reason', '')}")
+        print(f"    Explanation:  {agent['explanation_source']}")
+        for fallback in agent.get("fallbacks", []):
+            print(f"    fallback:     {fallback}")
+
     if bundle.errors:
         print("\n  PIPELINE WARNINGS:")
         for err in bundle.errors:
@@ -167,8 +183,9 @@ async def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-llm",
         action="store_true",
-        help="Use the deterministic pipeline only (no LLM calls). "
-             "Currently the only mode; the LLM agent is not built yet.",
+        help="Deterministic pipeline only: no LLM planning, review or explanation, whatever "
+             "LLM_PROVIDER says. Without this flag the LLM agent runs if one is configured, "
+             "and otherwise falls back to the deterministic path.",
     )
     parser.add_argument(
         "--max-concurrent",

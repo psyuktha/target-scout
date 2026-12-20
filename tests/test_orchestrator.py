@@ -60,7 +60,8 @@ async def test_progress_events_in_order(mock_mygene: MockMygene, patch_agents: P
 
     await Orchestrator().run("BRCA1", emit=lambda name, data: events.append((name, data)))
 
-    assert [(n, d["step"]) for n, d in events] == [
+    steps = [(n, d) for n, d in events if n in ("step_start", "step_end")]
+    assert [(n, d["step"]) for n, d in steps] == [
         ("step_start", "resolve"),
         ("step_end", "resolve"),
         ("step_start", "collect"),
@@ -70,10 +71,19 @@ async def test_progress_events_in_order(mock_mygene: MockMygene, patch_agents: P
         ("step_start", "explain"),
         ("step_end", "explain"),
     ]
-    ends = [d for n, d in events if n == "step_end"]
+    ends = [d for n, d in steps if n == "step_end"]
     assert all(isinstance(d["duration_ms"], int) and d["duration_ms"] >= 0 for d in ends)
     assert next(d for d in ends if d["step"] == "collect")["summary"] == "4/4 sources returned data"
-    assert all(d["round"] == 1 for n, d in events if n == "step_start")
+    assert all(d["round"] == 1 for n, d in steps if n == "step_start")
+
+    # One source_result per source, all reported while the collect step is open.
+    results = {d["source"]: d for n, d in events if n == "source_result"}
+    assert set(results) == {"open_targets", "pharos", "depmap", "pubmed"}
+    assert all(r["status"] == "ok" and r["message"] == "" for r in results.values())
+    names = [n for n, _ in events]
+    assert names.index("step_start") < names.index("source_result") < names.index("step_end", 2)
+    # use_llm is off, so there are no plan or reflect events.
+    assert {"plan", "reflect"}.isdisjoint(names)
 
 
 async def test_failing_emit_callback_does_not_break_the_run(
@@ -353,3 +363,57 @@ async def test_cli_multiple_genes_prints_ranking(
 
     assert code == 0
     assert "RANKING" in capsys.readouterr().out
+
+
+async def test_cli_shows_the_agent_block_when_an_llm_is_configured(
+    mock_mygene: MockMygene,
+    patch_agents: PatchAgents,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    mock_mygene("EGFR", "ENSG00000146648")
+    patch_agents("EGFR")
+
+    code = await run.main(["EGFR", "--no-save", "--quiet"])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "AGENT:" in out
+    assert "mock / scripted" in out
+    assert "open_targets, pharos, depmap, pubmed" in out
+    assert "Explanation:  llm" in out
+
+
+async def test_cli_no_llm_flag_beats_the_environment(
+    mock_mygene: MockMygene,
+    patch_agents: PatchAgents,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    mock_mygene("EGFR", "ENSG00000146648")
+    patch_agents("EGFR")
+
+    code = await run.main(["EGFR", "--no-llm", "--no-save", "--quiet"])
+
+    out = capsys.readouterr().out
+    assert code == 0 and "AGGREGATE SCORE" in out
+    assert "AGENT:" not in out
+
+
+async def test_cli_with_no_llm_configured_falls_back_and_finishes(
+    mock_mygene: MockMygene,
+    patch_agents: PatchAgents,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    mock_mygene("EGFR", "ENSG00000146648")
+    patch_agents("EGFR")  # LLM_PROVIDER is unset
+
+    code = await run.main(["EGFR", "--no-save", "--quiet"])
+
+    out = capsys.readouterr().out
+    assert code == 0 and "AGGREGATE SCORE" in out
+    assert "none available (deterministic fallback)" in out
+    assert "fallback:     plan: no LLM available" in out
+

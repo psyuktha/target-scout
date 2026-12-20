@@ -167,7 +167,9 @@ class ScoringAgent:
             )
             bundle.aggregate_score = 0.0
             bundle.score_breakdown  = {}
-            bundle.errors.append("No evidence sources returned data — score is 0.0")
+            warning = "No evidence sources returned data — score is 0.0"
+            if warning not in bundle.errors:  # scoring re-runs after a retry round
+                bundle.errors.append(warning)
             bundle.status = PipelineStatus.DONE
             bundle.scoring_result = {
                 "target_type": target_type,

@@ -4,14 +4,16 @@ Shared service layer: the single place that runs the pipeline.
 The CLI (run.py), and later the FastAPI app, the MCP server and the eval harness, all call
 these functions rather than building the graph themselves.
 
-`use_llm` is accepted now so the signature is stable, but has no effect until the LLM
-planner/reflect nodes are added: the pipeline is still fully deterministic.
+With `use_llm` on, the LLM configured by the LLM_PROVIDER / LLM_MODEL / GOOGLE_API_KEY
+environment variables plans which sources to query and reviews the evidence. If none is
+configured, or its calls fail, the deterministic pipeline runs instead; it never raises.
 """
 
 from __future__ import annotations
 
 import asyncio
 
+from .llm import get_llm
 from .orchestrator import Emit, Orchestrator
 from .schemas import EvidenceBundle, GeneSummary
 from .symbols import InvalidInputError, normalize_gene
@@ -43,7 +45,7 @@ async def analyze_gene(
     Args:
         gene:    gene symbol, e.g. "BRCA1" (case-insensitive).
         disease: optional disease term used for the literature search (default "cancer").
-        use_llm: reserved for the LLM agent; currently has no effect.
+        use_llm: let the LLM plan sources and review evidence (falls back when unavailable).
         emit:    optional progress callback, emit(event_name, data).
 
     Raises:
@@ -52,10 +54,10 @@ async def analyze_gene(
     Source failures never raise; they are reported in `bundle.errors`.
     """
     symbol = normalize_gene(gene)
-    del use_llm  # reserved, see module docstring
     orchestrator = Orchestrator(disease_term=disease.strip()) if disease and disease.strip() \
         else Orchestrator()
-    return await orchestrator.run(symbol, emit=emit)
+    llm = get_llm() if use_llm else None
+    return await orchestrator.run(symbol, emit=emit, use_llm=use_llm, llm=llm)
 
 
 async def analyze_many(

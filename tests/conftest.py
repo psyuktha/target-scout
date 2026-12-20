@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import socket
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -12,6 +13,8 @@ from typing import Any
 import httpx
 import pytest
 import respx
+from langchain_core.messages import BaseMessage
+from pydantic import BaseModel
 
 from agent4target.agents.depmap import DepMapAgent
 from agent4target.agents.opentargets import OpenTargetsAgent
@@ -46,6 +49,16 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
         raise RuntimeError("Network access is disabled in tests")
 
     monkeypatch.setattr(socket.socket, "connect", blocked)
+
+
+@pytest.fixture(autouse=True)
+def _clean_llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's own LLM settings must never leak into tests."""
+    for name in (
+        "LLM_PROVIDER", "LLM_MODEL", "GOOGLE_API_KEY",
+        "LLM_TIMEOUT_S", "LLM_MAX_RETRIES", "LLM_BACKOFF_S",
+    ):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -110,20 +123,26 @@ def mock_mygene() -> Iterator[Callable[[str, str | None], None]]:
 def patch_agents(monkeypatch: pytest.MonkeyPatch) -> Callable[..., dict[str, list[Any]]]:
     """
     Replace each agent's collect() with a stub that returns the recorded fixture evidence for
-    `gene` (or None for any source named in `fail`). Returns a call log per agent.
+    `gene`. Sources in `fail` always return None; `fail_first={"pharos": 1}` returns None for
+    that many calls and the evidence afterwards. Returns a call log per agent.
 
         calls = patch_agents("BRCA1", fail={"pharos"})
     """
 
-    def apply(gene: str, fail: set[str] | None = None) -> dict[str, list[Any]]:
+    def apply(
+        gene: str, fail: set[str] | None = None, fail_first: dict[str, int] | None = None
+    ) -> dict[str, list[Any]]:
         fixture = load_fixture(gene)
         failing = fail or set()
+        initial_failures = dict(fail_first or {})
         calls: dict[str, list[Any]] = {"open_targets": [], "pharos": [], "depmap": [], "pubmed": []}
 
         def stub(name: str, evidence: Any) -> Callable[..., Any]:
             async def collect(self: Any, target_symbol: str, **kwargs: Any) -> Any:
                 calls[name].append({"agent": self, "symbol": target_symbol, **kwargs})
-                return None if name in failing else evidence
+                if name in failing or len(calls[name]) <= initial_failures.get(name, 0):
+                    return None
+                return evidence
 
             return collect
 
@@ -134,4 +153,41 @@ def patch_agents(monkeypatch: pytest.MonkeyPatch) -> Callable[..., dict[str, lis
         return calls
 
     return apply
+
+
+class ScriptedLLM:
+    """
+    A stand-in for the LLM client (agent4target.llm.LLM) that returns scripted answers.
+
+    `scripts` maps a call label ("plan", "reflect", "explain") to a list of answers consumed in
+    order; the last answer repeats once the list is used up. An answer is a pydantic model, a
+    dict (validated against the requested schema) or None (the call "failed"). A label with no
+    script always fails. Every call is recorded as (label, payload sent to the model).
+    """
+
+    provider = "scripted"
+    model = "test"
+
+    def __init__(self, **scripts: list[Any]) -> None:
+        self._scripts = {label: list(items) for label, items in scripts.items()}
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def count(self, label: str) -> int:
+        return sum(1 for name, _ in self.calls if name == label)
+
+    async def structured(
+        self, schema: type[Any], messages: Any, *, label: str
+    ) -> Any:
+        last: BaseMessage = messages[-1]
+        assert isinstance(last.content, str)
+        self.calls.append((label, json.loads(last.content)))
+        script = self._scripts.get(label)
+        if not script:
+            return None
+        item = script.pop(0) if len(script) > 1 else script[0]
+        if item is None:
+            return None
+        if isinstance(item, BaseModel):
+            return item
+        return schema.model_validate(item)
 
