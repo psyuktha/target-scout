@@ -88,7 +88,7 @@ The repo already has a working 4-node LangGraph pipeline; the gaps are tests, ev
 2. Two orchestrators exist (`orchestrator.py`, `orchestrator_async.py`). Check which one `run.py` imports, keep that one as canonical, and delete or re-export the other.
 3. `run.py` writes into `results/` on every run, which overwrites the committed fixtures. Add `--no-save` and `--out-dir`; tests and evals must never write to `results/`.
 4. The README clone URL still says `[your-github-handle]/agent4target`. Replace it with `psyuktha/target-scout`.
-5. When gene resolution fails, Open Targets is skipped and the score drops to 0.000 with a warning. Keep that behaviour, and cover it with a test.
+5. When gene resolution fails, only Open Targets is skipped (it needs the Ensembl ID); PHAROS, DepMap and PubMed still run and the score is computed from whatever they return, with a warning on the bundle. The score is 0.000 only when no source returns data at all. Keep that behaviour, and cover both cases with a test. *(Corrected Dec 20, 2026: the original wording said the score drops to 0.000, which came from a sandbox run where every host was blocked.)*
 
 ### Ground rules
 
