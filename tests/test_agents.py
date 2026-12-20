@@ -272,6 +272,48 @@ async def test_pubmed_openalex_failure_is_not_fatal() -> None:
     assert evidence.top_concepts == [] and evidence.cancer_types_mentioned == []
 
 
+@respx.mock
+@pytest.mark.parametrize("status", [400, 429, 500, 503])
+async def test_pubmed_failed_search_is_no_data_not_zero(status: int) -> None:
+    respx.get(ESEARCH_URL).mock(return_value=httpx.Response(status))
+    openalex = respx.get(OPENALEX_URL).mock(return_value=httpx.Response(200, json={"results": []}))
+    async with PubMedAgent(max_retries=2) as agent:
+        assert await agent.collect("BRCA1") is None
+    assert openalex.call_count == 0  # no point enriching a failed search
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"esearchresult": {}}, {"esearchresult": {"ERROR": "Invalid db name"}}],
+)
+async def test_pubmed_response_without_count_is_no_data(payload: dict[str, object]) -> None:
+    respx.get(ESEARCH_URL).mock(return_value=httpx.Response(200, json=payload))
+    respx.get(OPENALEX_URL).mock(return_value=httpx.Response(200, json={"results": []}))
+    async with PubMedAgent() as agent:
+        assert await agent.collect("BRCA1") is None
+
+
+@respx.mock
+async def test_pubmed_network_error_is_no_data() -> None:
+    respx.get(ESEARCH_URL).mock(side_effect=httpx.ConnectError("down"))
+    async with PubMedAgent(max_retries=2) as agent:
+        assert await agent.collect("BRCA1") is None
+
+
+@respx.mock
+async def test_pubmed_genuine_zero_papers_is_still_evidence() -> None:
+    """A real answer of '0 papers' is data (score 0.0); only a failed search is 'no data'."""
+    respx.get(ESEARCH_URL).mock(
+        return_value=httpx.Response(200, json={"esearchresult": {"count": "0", "idlist": []}})
+    )
+    respx.get(OPENALEX_URL).mock(return_value=httpx.Response(200, json={"results": []}))
+    async with PubMedAgent() as agent:
+        evidence = await agent.collect("OBSCURE1")
+    assert evidence is not None
+    assert evidence.n_publications == 0 and evidence.score == 0.0
+
+
 def test_pubmed_normalisation_is_log_scaled_and_capped() -> None:
     agent = PubMedAgent()
     assert agent._normalize_count(0) == 0.0

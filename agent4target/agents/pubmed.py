@@ -52,7 +52,7 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
         self.disease_term = disease_term
         self.max_pmids    = max_pmids
 
-    async def _search_pubmed(self, gene_symbol: str) -> tuple[int, list[str], str]:
+    async def _search_pubmed(self, gene_symbol: str) -> tuple[int, list[str], str] | None:
         """
         Search PubMed for papers about this gene in cancer context.
 
@@ -61,6 +61,9 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
             n_papers: total count (often millions reduced by filter)
             pmids:    list of top paper IDs (up to max_pmids)
             query:    exact query sent to PubMed (for reproducibility)
+
+        Returns None when the search itself failed (network/HTTP error, or a response with no
+        count). A genuine "0 papers" answer is NOT a failure and is returned as (0, [], query).
         """
 
         query = f"{gene_symbol}[Gene] AND {self.disease_term}"
@@ -78,7 +81,11 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
             data = await self._get("/entrez/eutils/esearch.fcgi", params=params)
             result = data.get("esearchresult", {})
 
-            n_papers = int(result.get("count", 0))
+            if "count" not in result:
+                logger.warning(f"[PubMed] Response for {gene_symbol} had no count: {data}")
+                return None
+
+            n_papers = int(result["count"])
             pmids    = result.get("idlist", [])
 
             logger.info(f"[PubMed] {gene_symbol}: {n_papers} papers found")
@@ -86,7 +93,7 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
 
         except Exception as e:
             logger.warning(f"[PubMed] Search failed for {gene_symbol}: {e}")
-            return 0, [], query
+            return None
 
     async def _get_openalex_concepts(
         self,
@@ -199,7 +206,11 @@ class PubMedAgent(BaseAgent[LiteratureEvidence]):
               - cancer_types_mentioned: specific cancer types from literature
         """
         try:
-            n_papers, pmids, query = await self._search_pubmed(target_symbol)
+            searched = await self._search_pubmed(target_symbol)
+            if searched is None:
+                # The search failed: report "no data", not "0 publications".
+                return None
+            n_papers, pmids, query = searched
             top_concepts, cancer_types = await self._get_openalex_concepts(target_symbol)
             score = self._normalize_count(n_papers)
 

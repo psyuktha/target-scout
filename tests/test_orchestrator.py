@@ -13,6 +13,7 @@ import respx
 import run
 from agent4target import service
 from agent4target.agents.pharos import PharosAgent
+from agent4target.agents.pubmed import PUBMED_BASE_URL, PubMedAgent
 from agent4target.orchestrator import MYGENE_URL, Orchestrator
 from agent4target.schemas import GeneSummary, PipelineStatus
 from agent4target.scoring_agent import ScoringAgent
@@ -159,6 +160,48 @@ async def test_one_agent_timing_out_still_finishes_with_warning(
     assert bundle.aggregate_score is not None
     assert "druggability_evidence" not in bundle.score_breakdown  # missing, not zero
     assert bundle.explanation is not None
+
+
+@respx.mock
+async def test_failed_pubmed_is_no_data_and_other_sources_are_reweighted(
+    mock_mygene: MockMygene, patch_agents: PatchAgents, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    PubMed's real collect() runs against a failing API while the other three sources return
+    the EGFR fixture. The aggregate must be the re-normalised 3-source score, as if PubMed
+    had never been asked, not a score dragged down by a fake 0.0 literature value.
+    """
+    mock_mygene("EGFR", "ENSG00000146648")
+    real_pubmed_collect = PubMedAgent.collect
+    patch_agents("EGFR")
+    monkeypatch.setattr(PubMedAgent, "collect", real_pubmed_collect)
+    respx.get(f"{PUBMED_BASE_URL}/entrez/eutils/esearch.fcgi").mock(return_value=httpx.Response(503))
+
+    bundle = await Orchestrator().run("EGFR")
+
+    fixture = load_fixture("EGFR")
+    assert fixture.genetic_evidence and fixture.druggability_evidence and fixture.dependency_evidence
+    assert bundle.literature_evidence is None
+    assert bundle.n_sources() == 3
+    assert "literature_evidence" not in bundle.score_breakdown
+    assert bundle.metadata is not None
+    weights = bundle.metadata["normalized_weights"]
+    assert "literature_evidence" not in weights
+    assert sum(weights.values()) == pytest.approx(1.0)
+
+    # EGFR is the "unknown" regime: default weights 0.35 / 0.20 / 0.30, divided by their sum.
+    g, d, dep = (
+        fixture.genetic_evidence.score,
+        fixture.druggability_evidence.score,
+        fixture.dependency_evidence.score,
+    )
+    expected = (0.35 * g + 0.20 * d + 0.30 * dep) / 0.85
+    assert bundle.aggregate_score == pytest.approx(expected, abs=1e-4)
+
+    # Had PubMed been counted as a zero, the score would have been visibly lower.
+    zero_counted = (0.35 * g + 0.20 * d + 0.30 * dep) / 1.0
+    assert bundle.aggregate_score is not None
+    assert bundle.aggregate_score > zero_counted
 
 
 async def test_unexpected_pipeline_error_returns_failed_bundle(
