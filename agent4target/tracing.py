@@ -47,6 +47,23 @@ def enable_tracing() -> bool:
     return True
 
 
+def last_trace_id() -> str | None:
+    """
+    The id of the MLflow trace the current context just produced, or None when tracing is off
+    (or MLflow cannot say). Never raises. The API sends it with the result so the UI can link
+    the run to its trace.
+    """
+    if _enabled_for is None:
+        return None
+    try:
+        import mlflow
+
+        trace_id = mlflow.get_last_active_trace_id()
+    except Exception:  # noqa: BLE001
+        return None
+    return str(trace_id) if trace_id else None
+
+
 def reset_for_tests() -> None:
     """Forget that tracing was enabled (tests only)."""
     global _enabled_for

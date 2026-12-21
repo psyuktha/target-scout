@@ -14,6 +14,7 @@ class PipelineState(TypedDict, total=False):
     disease_term:  str
     use_llm:       bool
     data_mode:     str   # live | fixtures
+    raise_not_found: bool  # stop after resolve when the gene definitively does not exist
 
     # Set by resolve node
     resolution:    GeneResolutionResult

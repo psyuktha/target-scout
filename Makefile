@@ -1,10 +1,16 @@
 PY ?= venv/bin/python
 
-.PHONY: dev test eval lint typecheck
+.PHONY: dev api test eval lint typecheck
 
-# Not implemented yet: FastAPI backend (Phase 5) and UI (Phase 6).
+# Not implemented yet: needs the UI (Phase 6). Use `make api` for the backend alone.
 dev:
-	@echo "make dev is not implemented yet (needs the FastAPI backend and UI, Phases 5-6)"; exit 1
+	@echo "make dev is not implemented yet (needs the UI, Phase 6; try make api)"; exit 1
+
+# The FastAPI backend on http://127.0.0.1:8000 (override with HOST / PORT). Serves ui/dist if built.
+HOST ?= 127.0.0.1
+PORT ?= 8000
+api:
+	$(PY) -m uvicorn agent4target.api:app --host $(HOST) --port $(PORT)
 
 test:
 	$(PY) -m pytest tests/ --cov

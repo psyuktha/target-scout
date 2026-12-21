@@ -216,7 +216,10 @@ async def main(argv: list[str] | None = None) -> int:
 
     try:
         bundles = await analyze_many(
-            genes, use_llm=not args.no_llm, max_concurrent=args.max_concurrent
+            genes,
+            use_llm=not args.no_llm,
+            max_concurrent=args.max_concurrent,
+            raise_not_found=False,  # the CLI warns and scores what it can, as before
         )
     except (InvalidInputError, NoFixtureError) as e:
         print(f"Error: {e}", file=sys.stderr)

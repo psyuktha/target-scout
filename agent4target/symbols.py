@@ -19,6 +19,14 @@ class InvalidInputError(ValueError):
     """The caller supplied a gene symbol (or gene list) that cannot be analysed."""
 
 
+class GeneNotFoundError(LookupError):
+    """The gene resolver was reachable and definitively found no gene with this exact symbol."""
+
+    def __init__(self, gene: str, message: str | None = None) -> None:
+        super().__init__(message or f"Gene {gene!r} was not found: not an official gene symbol")
+        self.gene = gene
+
+
 def normalize_gene(gene: str) -> str:
     """Strip, validate and put a gene symbol in canonical case (upper, except `orf`)."""
     symbol = gene.strip()

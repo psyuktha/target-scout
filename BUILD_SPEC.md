@@ -372,3 +372,10 @@ The fixtures-mode rule above limits offline data to four genes, but the spec ask
 
 Undecided. Recommendation: (c).
 
+
+### Phase 5 (added Dec 21, 2026): errors and resolution
+
+- `gene_not_found` (404) is raised when MyGene answers (`scope=symbol`, exact symbol match) and has no such gene. No source is queried. An unreachable resolver stays a warning on the bundle. The CLI passes `raise_not_found=False` and keeps its warn behaviour.
+- Error codes beyond the original three, all in the single `{"error": {"code", "message"}}` shape: `no_fixture` (404, fixtures mode and an unrecorded gene), `result_not_found` (404, `/api/results/{gene}`), `no_eval_report` (404, `/api/evals/latest`), plus `not_found` and `method_not_allowed` for unknown routes.
+- `/api/analyze/stream` always answers 200; every failure, including `invalid_input`, is an `error` event with these codes. `/api/compare` fails the whole request when any gene is unknown (404 `gene_not_found`) or unrecorded (404 `no_fixture`).
+- A finished stream run is cached to `results/<gene>_evidence.json` (override with `RESULTS_DIR`), which feeds `/api/results`.

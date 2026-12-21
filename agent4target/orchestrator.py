@@ -43,7 +43,7 @@ from .schemas import (
 from .scoring_agent import ScoringAgent
 from .sources import LABELS, SLOTS, SOURCE_NAMES, SourceName
 from .state import PipelineState
-from .symbols import normalize_gene
+from .symbols import GeneNotFoundError, normalize_gene
 from .tracing import enable_tracing
 
 logger = logging.getLogger(__name__)
@@ -91,9 +91,12 @@ async def _resolve(gene_symbol: str) -> dict[str, Any]:
                 MYGENE_URL,
                 params={
                     "q":       gene_symbol,
+                    "scope":   "symbol",  # match symbol fields only, not names or descriptions
                     "species": "human",
                     "fields":  "symbol,ensembl.gene,entrezgene,uniprot",
-                    "size":    1,
+                    # scope=symbol still returns aliases and near matches (EGFR also lists
+                    # EGILA; HER2 returns ERBB2), so ask for several and pick the exact one.
+                    "size":    10,
                 },
             )
             response.raise_for_status()
@@ -107,14 +110,17 @@ async def _resolve(gene_symbol: str) -> dict[str, Any]:
                 "resolution_status": "not_found",
             }
 
-        hit = hits[0]
-
         # Resolution must be exact: MyGene also resolves aliases (HER2 -> ERBB2), but the other
         # sources are queried by symbol, so an alias would mix two different identities.
-        returned = hit.get("symbol")
-        if isinstance(returned, str) and returned.upper() != gene_symbol.upper():
+        wanted = gene_symbol.upper()
+        hit = next(
+            (h for h in hits if isinstance(h.get("symbol"), str) and h["symbol"].upper() == wanted),
+            None,
+        )
+        if hit is None:
+            returned = hits[0].get("symbol")
             logger.warning(
-                f"[resolve_node] '{gene_symbol}' is an alias of {returned}, not an official symbol"
+                f"[resolve_node] '{gene_symbol}' is not an official symbol (MyGene: {returned})"
             )
             return {
                 "resolution": GeneResolutionResult(symbol=gene_symbol),
@@ -326,6 +332,13 @@ def score_node(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
     return {"bundle": bundle}
 
 
+def route_after_resolve(state: PipelineState) -> Literal["plan", "stop"]:
+    """Stop right away when the gene definitively does not exist (and the caller wants that)."""
+    if state.get("raise_not_found") and state.get("resolution_status") == "not_found":
+        return "stop"
+    return "plan"
+
+
 def route_after_reflect(state: PipelineState) -> Literal["collect", "explain"]:
     """Conditional edge: retry goes back to collect, anything else on to explain."""
     reflection = state.get("reflection", {})
@@ -396,7 +409,7 @@ def build_pipeline() -> Any:
     graph.add_node("explain", explain_node)
 
     graph.set_entry_point("resolve")
-    graph.add_edge("resolve", "plan")
+    graph.add_conditional_edges("resolve", route_after_resolve, {"plan": "plan", "stop": END})
     graph.add_edge("plan",    "collect")
     graph.add_edge("collect", "score")
     graph.add_edge("score",   "reflect")
@@ -440,6 +453,7 @@ class Orchestrator:
         use_llm: bool = False,
         llm: LLM | None = None,
         data_mode: str | None = None,
+        raise_not_found: bool = True,
     ) -> EvidenceBundle:
         """
         Run the full pipeline for one gene.
@@ -452,6 +466,10 @@ class Orchestrator:
             llm:         the LLM client (see agent4target.llm.get_llm)
             data_mode:   "live" or "fixtures" (default: $DATA_MODE, else live). In fixtures mode
                          recorded evidence is served and no network is used.
+            raise_not_found: raise GeneNotFoundError when the resolver answers and finds no gene
+                         with this exact symbol (no source is queried). False keeps the
+                         original behaviour: warn, skip Open Targets, score what is left. A
+                         resolver that cannot be reached is never "not found": it is a warning.
 
         Returns:
             Fully populated EvidenceBundle.
@@ -460,6 +478,7 @@ class Orchestrator:
         Raises:
             InvalidInputError: the symbol is malformed (see agent4target.symbols).
             NoFixtureError:    fixtures mode and no recorded fixture for this gene.
+            GeneNotFoundError: the resolver definitively found no such gene (raise_not_found).
         """
         gene_symbol = normalize_gene(gene_symbol)
         mode = resolve_data_mode(data_mode)
@@ -473,6 +492,7 @@ class Orchestrator:
             "disease_term": self.disease_term,
             "use_llm":      use_llm,
             "data_mode":    mode,
+            "raise_not_found": raise_not_found,
             "errors":       [],
             "fallbacks":    [],
         }
@@ -481,27 +501,28 @@ class Orchestrator:
             final_state = await self.pipeline.ainvoke(
                 initial_state, config={"configurable": {"emit": emit, "llm": llm}}
             )
-            bundle: EvidenceBundle = final_state["bundle"]
-
-            logger.info(
-                f"[Orchestrator] ══ {gene_symbol} complete: "
-                f"score={bundle.aggregate_score:.3f}, "
-                f"confidence="
-                f"{bundle.explanation.confidence_level.value if bundle.explanation else 'N/A'}"
-                f" ══"
-            )
-            return bundle
-
         except Exception as e:
             logger.error(f"[Orchestrator] Pipeline failed for {gene_symbol}: {e}")
             # Return a failed bundle rather than raising
-            bundle = EvidenceBundle(
+            return EvidenceBundle(
                 target_symbol=gene_symbol,
                 status=PipelineStatus.FAILED,
                 errors=[f"Pipeline error: {e}"],
                 completed_at=datetime.now(UTC),
             )
-            return bundle
+
+        if raise_not_found and final_state.get("resolution_status") == "not_found":
+            raise GeneNotFoundError(gene_symbol, next(iter(final_state.get("errors") or []), None))
+
+        bundle: EvidenceBundle = final_state["bundle"]
+        logger.info(
+            f"[Orchestrator] ══ {gene_symbol} complete: "
+            f"score={bundle.aggregate_score:.3f}, "
+            f"confidence="
+            f"{bundle.explanation.confidence_level.value if bundle.explanation else 'N/A'}"
+            f" ══"
+        )
+        return bundle
 
     def print_graph(self) -> None:
         """Print the pipeline DAG as a Mermaid diagram."""

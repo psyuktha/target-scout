@@ -17,6 +17,7 @@ from agent4target.agents.pubmed import PUBMED_BASE_URL, PubMedAgent
 from agent4target.orchestrator import MYGENE_URL, Orchestrator
 from agent4target.schemas import GeneSummary, PipelineStatus
 from agent4target.scoring_agent import ScoringAgent
+from agent4target.symbols import GeneNotFoundError
 from tests.conftest import FIXTURE_DIR, load_fixture
 
 MockMygene = Callable[[str, str | None], None]
@@ -109,7 +110,7 @@ async def test_gene_not_found_skips_open_targets_with_warning(
     mock_mygene("BRCA1", None)
     calls = patch_agents("BRCA1")
 
-    bundle = await Orchestrator().run("BRCA1")
+    bundle = await Orchestrator().run("BRCA1", raise_not_found=False)
 
     assert calls["open_targets"] == []
     assert bundle.genetic_evidence is None
@@ -119,14 +120,28 @@ async def test_gene_not_found_skips_open_targets_with_warning(
     assert bundle.status is PipelineStatus.DONE
 
 
-async def test_gene_not_found_and_no_data_anywhere_scores_zero(
+async def test_unknown_gene_raises_gene_not_found_and_queries_no_source(
     mock_mygene: MockMygene, patch_agents: PatchAgents
 ) -> None:
-    """Unknown gene: nothing resolves and no source has data -> score 0.000 plus warnings."""
+    """The resolver answered with no hits: GeneNotFoundError, before any source is queried."""
+    mock_mygene("NOTAGENE", None)
+    calls = patch_agents("BRCA1")
+
+    with pytest.raises(GeneNotFoundError) as excinfo:
+        await Orchestrator().run("NOTAGENE")
+
+    assert excinfo.value.gene == "NOTAGENE"
+    assert all(not c for c in calls.values())
+
+
+async def test_unknown_gene_with_raise_not_found_off_scores_zero_with_warnings(
+    mock_mygene: MockMygene, patch_agents: PatchAgents
+) -> None:
+    """The CLI path (raise_not_found=False): nothing resolves and no source has data -> 0.000."""
     mock_mygene("NOTAGENE", None)
     patch_agents("BRCA1", fail={"open_targets", "pharos", "depmap", "pubmed"})
 
-    bundle = await Orchestrator().run("NOTAGENE")
+    bundle = await Orchestrator().run("NOTAGENE", raise_not_found=False)
 
     assert bundle.aggregate_score == 0.0
     assert bundle.tier() == "LOW"
@@ -164,7 +179,7 @@ async def test_resolver_answering_no_hits_is_not_found(
 ) -> None:
     mock_mygene("NOSUCHGENE", None)
     patch_agents("BRCA1", fail={"open_targets", "pharos", "depmap", "pubmed"})
-    bundle = await Orchestrator().run("NOSUCHGENE")
+    bundle = await Orchestrator().run("NOSUCHGENE", raise_not_found=False)
     assert bundle.metadata is not None and bundle.metadata["resolution"] == "not_found"
 
 
@@ -185,7 +200,10 @@ async def test_an_alias_is_not_resolved_to_a_different_gene(patch_agents: PatchA
         )
     )
     calls = patch_agents("BRCA1")
-    bundle = await Orchestrator().run("HER2")
+    with pytest.raises(GeneNotFoundError, match="use ERBB2"):
+        await Orchestrator().run("HER2")
+    assert all(not c for c in calls.values())
+    bundle = await Orchestrator().run("HER2", raise_not_found=False)
     assert bundle.metadata is not None and bundle.metadata["resolution"] == "not_found"
     assert bundle.target_ensembl_id is None
     assert calls["open_targets"] == []  # never queried with ERBB2's ID under the name HER2
@@ -473,3 +491,40 @@ async def test_cli_with_no_llm_configured_falls_back_and_finishes(
     assert "none available (deterministic fallback)" in out
     assert "fallback:     plan: no LLM available" in out
 
+
+
+@respx.mock
+async def test_resolver_asks_for_scope_symbol_and_picks_the_exact_hit(
+    patch_agents: PatchAgents,
+) -> None:
+    """scope=symbol still lists near matches; the exact symbol wins even when it is not first."""
+    route = respx.get(MYGENE_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "hits": [
+                    {"symbol": "EGILA", "ensembl": {"gene": "ENSG00000258451"}},
+                    {"symbol": "EGFR", "ensembl": {"gene": "ENSG00000146648"}},
+                ]
+            },
+        )
+    )
+    patch_agents("EGFR")
+    bundle = await Orchestrator().run("EGFR")
+    assert route.calls.last.request.url.params["scope"] == "symbol"
+    assert bundle.target_ensembl_id == "ENSG00000146648"
+    assert bundle.metadata is not None and bundle.metadata["resolution"] == "found"
+
+
+@respx.mock
+async def test_near_matches_without_an_exact_symbol_are_not_found(
+    patch_agents: PatchAgents,
+) -> None:
+    respx.get(MYGENE_URL).mock(
+        return_value=httpx.Response(
+            200, json={"hits": [{"symbol": "EGILA", "ensembl": {"gene": "ENSG00000258451"}}]}
+        )
+    )
+    patch_agents("EGFR")
+    with pytest.raises(GeneNotFoundError):
+        await Orchestrator().run("EGF")

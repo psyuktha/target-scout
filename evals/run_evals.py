@@ -111,6 +111,9 @@ def run_case(gene: str, mock_resolver: str | None = None) -> dict[str, Any]:
                 bundle = asyncio.run(service.analyze_gene(gene, use_llm=True))
         else:
             bundle = asyncio.run(service.analyze_gene(gene, use_llm=True))
+    except service.GeneNotFoundError as e:
+        return {"gene": gene, "error_code": "gene_not_found", "error": str(e), "tier": None,
+                "score": None, "latency_ms": int((time.perf_counter() - started) * 1000)}
     except NoFixtureError as e:
         return {"gene": gene, "error_code": "no_fixture", "error": str(e), "tier": None,
                 "score": None, "latency_ms": int((time.perf_counter() - started) * 1000)}

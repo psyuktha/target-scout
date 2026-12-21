@@ -6,3 +6,6 @@ langchain>=1.0
 langchain-core>=0.3.0
 mcp>=2.0,<3
 mlflow>=3.0
+fastapi>=0.110
+uvicorn>=0.29
+sse-starlette>=2.0
