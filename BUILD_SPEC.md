@@ -379,3 +379,7 @@ Undecided. Recommendation: (c).
 - Error codes beyond the original three, all in the single `{"error": {"code", "message"}}` shape: `no_fixture` (404, fixtures mode and an unrecorded gene), `result_not_found` (404, `/api/results/{gene}`), `no_eval_report` (404, `/api/evals/latest`), plus `not_found` and `method_not_allowed` for unknown routes.
 - `/api/analyze/stream` always answers 200; every failure, including `invalid_input`, is an `error` event with these codes. `/api/compare` fails the whole request when any gene is unknown (404 `gene_not_found`) or unrecorded (404 `no_fixture`).
 - A finished stream run is cached to `results/<gene>_evidence.json` (override with `RESULTS_DIR`), which feeds `/api/results`.
+
+## Known issues
+
+- **`n_papers_analyzed` is 0 in `literature_evidence`** while that evidence's `metadata.openalex_papers_analyzed` records how many papers were analysed (10 in `tests/fixtures/egfr_evidence.json`). Cosmetic: the scoring uses `n_publications`, not this field. The field is left as it is, and **the UI must not display it**. Show `n_publications` instead.
