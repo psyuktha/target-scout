@@ -50,7 +50,7 @@ from .fixtures import NoFixtureError, data_mode
 from .llm import llm_status
 from .schemas import EvidenceBundle, GeneSummary, iso_z
 from .symbols import GeneNotFoundError, InvalidInputError, normalize_gene
-from .tracing import last_trace_id
+from .tracing import enable_tracing, experiment_id, last_trace_id
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +120,8 @@ def create_app(
     report_path = Path(eval_report or os.environ.get("EVALS_REPORT") or DEFAULT_EVAL_REPORT)
     dist = ui_dist if ui_dist is not None else DEFAULT_UI_DIST
 
+    enable_tracing()  # so the experiment id is known before the first run
+
     app = FastAPI(title="TargetScout API", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.add_middleware(
         CORSMiddleware,
@@ -159,6 +161,7 @@ def create_app(
             "mode": data_mode(),
             "llm": llm_status(),
             "mlflow_ui_url": os.environ.get("MLFLOW_UI_URL", "").strip() or None,
+            "mlflow_experiment_id": experiment_id(),
         }
 
     @app.get("/api/analyze/stream")

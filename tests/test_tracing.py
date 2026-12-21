@@ -73,3 +73,18 @@ async def test_orchestrator_enables_tracing(monkeypatch: pytest.MonkeyPatch) -> 
     with patch("agent4target.orchestrator.enable_tracing") as enable:
         Orchestrator()
     enable.assert_called_once_with()
+
+
+def test_experiment_id_is_known_only_while_tracing_is_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert tracing.experiment_id() is None
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+    fake = MagicMock(experiment_id="42")
+    with (
+        patch("mlflow.set_tracking_uri"),
+        patch("mlflow.set_experiment", return_value=fake),
+        patch("mlflow.langchain.autolog"),
+    ):
+        tracing.enable_tracing()
+    assert tracing.experiment_id() == "42"
+    tracing.reset_for_tests()
+    assert tracing.experiment_id() is None

@@ -88,7 +88,8 @@ def test_health_defaults(client: TestClient, monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.delenv("MLFLOW_UI_URL", raising=False)
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"mode": "live", "llm": None, "mlflow_ui_url": None}
+    assert response.json() == {"mode": "live", "llm": None, "mlflow_ui_url": None,
+                               "mlflow_experiment_id": None}
 
 
 def test_health_reports_fixtures_mode_mock_llm_and_mlflow_url(
@@ -99,7 +100,15 @@ def test_health_reports_fixtures_mode_mock_llm_and_mlflow_url(
         "mode": "fixtures",
         "llm": {"enabled": True, "provider": "mock", "model": "scripted"},
         "mlflow_ui_url": "http://localhost:5000",
+        "mlflow_experiment_id": None,
     }
+
+
+def test_health_reports_the_mlflow_experiment_id_when_tracing_is_on(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api_module, "experiment_id", lambda: "7")
+    assert client.get("/api/health").json()["mlflow_experiment_id"] == "7"
 
 
 def test_health_google_llm_is_disabled_without_a_key(

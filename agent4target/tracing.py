@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_EXPERIMENT = "target-scout"
 
 _enabled_for: str | None = None
+_experiment_id: str | None = None
 
 
 def tracing_uri() -> str:
@@ -26,7 +27,7 @@ def enable_tracing() -> bool:
     Turn on mlflow.langchain.autolog() if MLFLOW_TRACKING_URI is set. Idempotent, and never raises:
     a missing or broken MLflow must not stop a scoring run. Returns True when tracing is on.
     """
-    global _enabled_for
+    global _enabled_for, _experiment_id
     uri = tracing_uri()
     if not uri:
         return False
@@ -37,14 +38,22 @@ def enable_tracing() -> bool:
         import mlflow.langchain
 
         mlflow.set_tracking_uri(uri)
-        mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT_NAME", DEFAULT_EXPERIMENT))
+        experiment = mlflow.set_experiment(
+            os.environ.get("MLFLOW_EXPERIMENT_NAME", DEFAULT_EXPERIMENT)
+        )
         mlflow.langchain.autolog()
+        _experiment_id = getattr(experiment, "experiment_id", None)
     except Exception as e:  # noqa: BLE001
         logger.warning("[tracing] could not enable MLflow tracing at %s: %s", uri, e)
         return False
     _enabled_for = uri
     logger.info("[tracing] MLflow tracing enabled at %s", uri)
     return True
+
+
+def experiment_id() -> str | None:
+    """The MLflow experiment the traces go to (for deep links), or None when tracing is off."""
+    return _experiment_id if _enabled_for is not None else None
 
 
 def last_trace_id() -> str | None:
@@ -66,5 +75,6 @@ def last_trace_id() -> str | None:
 
 def reset_for_tests() -> None:
     """Forget that tracing was enabled (tests only)."""
-    global _enabled_for
+    global _enabled_for, _experiment_id
     _enabled_for = None
+    _experiment_id = None
