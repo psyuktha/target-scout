@@ -2,7 +2,15 @@
 
 **Automated multi-agent therapeutic target identification from public biological databases.**
 
-TargetScout queries Open Targets, PHAROS, DepMap, and PubMed in parallel, normalizes their heterogeneous outputs into a unified evidence schema, computes a weighted composite score, and generates a traceable plain-English explanation — all from a single command.
+TargetScout queries Open Targets, PHAROS, DepMap, and PubMed, normalizes their outputs into one evidence schema, computes a weighted composite score, and produces a traceable plain-English explanation. What is in the repo:
+
+- **LangGraph pipeline** with a planner and a reflection loop: `resolve → plan → collect → score → reflect → (collect again | explain)`. The planner picks which sources to query and `reflect` can ask for up to two extra collection rounds. With no LLM configured, a deterministic fallback runs the same pipeline.
+- **MCP server** (`score_target`, `compare_targets`) for Claude Desktop, Claude Code and other MCP clients.
+- **FastAPI backend** with a server-sent-events stream of the run (`/api/analyze/stream`), plus compare, cached results and eval-report endpoints.
+- **React UI** (Vite, TypeScript, Tailwind): Analyze, Compare and Evals screens.
+- **Offline golden evals** (14 cases, MLflow) and **CI** (ruff, mypy `--strict`, pytest with coverage, the offline evals) on Python 3.11 and 3.12.
+
+The CLI is the quickest way to see it:
 
 ```bash
 python run.py BRCA1
@@ -33,8 +41,47 @@ SUPPORTING EVIDENCE:
 
 ---
 
+## Quickstart
+
+```bash
+git clone https://github.com/psyuktha/target-scout.git && cd target-scout
+python -m venv venv && source venv/bin/activate
+pip install -r requirements-dev.txt
+
+make test          # offline test suite with coverage: no network, no API key
+make eval          # offline golden evals (recorded fixtures + scripted mock LLM)
+make api           # FastAPI on http://127.0.0.1:8000 (serves ui/dist if you ran `make ui-build`)
+make dev           # API + React dev server (http://localhost:5173) together, mock LLM
+                   # if port 8000 is busy: make dev API_PORT=8001
+```
+
+`make dev` needs Node (it runs `npm ci` in `ui/` the first time). It defaults to `LLM_PROVIDER=mock`, a scripted offline stand-in, and works with live data sources; add `DATA_MODE=fixtures` to work fully offline on the recorded genes.
+
+**MCP server** (stdio), for an MCP client config:
+
+```bash
+python -m agent4target.mcp_server
+```
+
+Copy `.env.example` to `.env` for optional settings (LLM provider, MLflow). `.env` is loaded automatically and is git-ignored.
+
+> **Live Gemini runs are not yet verified.** `LLM_PROVIDER=google_genai` is implemented and unit-tested, but a successful end-to-end live run has not been recorded. Everything above, and every test and eval, uses the mock LLM or no LLM.
+
+## What the evals are (and are not)
+
+`evals/golden.jsonl` and `python evals/run_evals.py --offline` are **regression and reliability checks**: they confirm the pipeline still produces the expected confidence tier and score band for recorded genes, queries the sources it needs, handles an invalid symbol, and that every number in an explanation appears in the evidence. They run on frozen fixtures from public databases with a scripted LLM. They say nothing about **clinical validity**: a HIGH tier is a ranking of public evidence, not a claim that a target will work in patients. Golden expectations are snapshots of the pipeline's own output, so a passing run shows stability, not correctness of the science.
+
+## Known issues
+
+- **`n_papers_analyzed` is 0 in `literature_evidence`** while that evidence's `metadata.openalex_papers_analyzed` records how many papers were analysed (10 in `tests/fixtures/egfr_evidence.json`). Cosmetic: the scoring uses `n_publications`, not this field. The field is left as it is, and the UI does not display it; it shows `n_publications` instead.
+
+---
+
 ## Table of Contents
 
+- [Quickstart](#quickstart)
+- [What the evals are](#what-the-evals-are-and-are-not)
+- [Known issues](#known-issues)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [CLI Reference](#cli-reference)
@@ -44,7 +91,6 @@ SUPPORTING EVIDENCE:
 - [Project Structure](#project-structure)
 - [Adding a New Agent](#adding-a-new-agent)
 - [Running Tests](#running-tests)
-- [Benchmarks](#benchmarks)
 
 ---
 
@@ -54,8 +100,8 @@ SUPPORTING EVIDENCE:
 
 ```bash
 # Clone the repository
-git clone https://github.com/[your-github-handle]/agent4target.git
-cd agent4target
+git clone https://github.com/psyuktha/target-scout.git
+cd target-scout
 
 # Create a virtual environment
 python -m venv venv
@@ -66,16 +112,7 @@ venv\Scripts\activate         # Windows
 pip install -r requirements.txt
 ```
 
-**Dependencies:**
-
-```
-httpx>=0.27.0       # async HTTP client
-pydantic>=2.0.0     # data validation and schemas
-pandas>=2.0.0       # DepMap CSV processing
-langgraph>=0.2.0    # pipeline orchestration
-```
-
-No API keys are required. All four data sources are publicly accessible.
+Dependencies are listed in `requirements.txt` (`requirements-dev.txt` adds the test and lint tools). No API keys are required: all four data sources are public. A Google API key is only needed for the optional Gemini provider.
 
 ---
 
@@ -106,7 +143,7 @@ python run.py BRCA1 --quiet --json-only
 python run.py --graph
 ```
 
-Results are always auto-saved to `results/` as `{gene}_evidence.json`.
+Results are auto-saved to `results/` as `{gene}_evidence.json` (use `--out-dir` to change the folder, or `--no-save` to write nothing). `results/` is git-ignored.
 
 ---
 
@@ -118,6 +155,9 @@ Results are always auto-saved to `results/` as `{gene}_evidence.json`.
 | `--output / -o` | path | File path for single gene or directory for multiple |
 | `--quiet / -q` | flag | Suppress progress logs, show only final results |
 | `--json-only` | flag | Skip terminal summary, only save JSON |
+| `--no-save` | flag | Do not write any result files |
+| `--out-dir` | path | Directory for auto-named result files (default: `results/`) |
+| `--no-llm` | flag | Deterministic pipeline only: no LLM planning, review or explanation |
 | `--max-concurrent` | int | Max genes processed simultaneously in batch mode (default: 3) |
 | `--graph` | flag | Print LangGraph pipeline DAG as Mermaid diagram and exit |
 
@@ -141,13 +181,17 @@ python run.py --graph
 
 ## How It Works
 
-The pipeline is a four-node LangGraph DAG. Each node is a pure function that receives the full pipeline state and returns only the fields it modifies.
+The pipeline is a LangGraph graph. Each node receives the full pipeline state and returns only the fields it modifies.
 
 ```
-resolve → collect → score → explain → END
+resolve → plan → collect → score → reflect ─┬─ accept → explain → END
+                    ↑                       │
+                    └───── retry (max 2) ───┘
 ```
 
-**`resolve`** — Calls MyGene.info once to convert the gene symbol to an Ensembl ID (required by Open Targets) and other identifiers. Stores the result in `PipelineState`. If resolution fails, the Ensembl ID is `None` and Open Targets is skipped — the other three agents continue.
+`plan` and `reflect` call the LLM when one is configured and fall back to "query every source" and "accept" when not (or when the call fails). The remaining nodes are deterministic.
+
+**`resolve`** — Calls MyGene.info once to convert the gene symbol to an Ensembl ID (required by Open Targets) and other identifiers. Stores the result in `PipelineState`. A definitive miss (no gene with that exact symbol) stops the run with `gene_not_found`; if MyGene is merely unreachable, the Ensembl ID is `None`, Open Targets is skipped and the other three agents continue with a warning.
 
 **`collect`** — Runs all four evidence agents simultaneously via `asyncio.gather`. Each agent is wrapped to return `None` on failure so one unavailable database never blocks the others. The four agents are:
 
@@ -160,7 +204,9 @@ resolve → collect → score → explain → END
 
 **`score`** — `ScoringAgent` computes a weighted average of all available source scores. Weights are renormalized automatically when any source is missing so a gene absent from one database is not penalized relative to genes with complete data.
 
-**`explain`** — `ExplanationAgent` generates a `StructuredExplanation` deterministically from the scored bundle. Every sentence maps to a specific numeric field. No language model is used.
+**`plan` / `reflect`** — The LLM picks which sources to query and, after scoring, either accepts the evidence or asks for another round on specific sources (capped at two extra rounds).
+
+**`explain`** — `ExplanationAgent` generates a `StructuredExplanation` deterministically from the scored bundle; every sentence maps to a numeric field. When an LLM is configured it may reword the explanation, and a grounding check rejects any number that is not in the evidence bundle.
 
 ---
 
@@ -256,29 +302,23 @@ Every run saves a JSON `EvidenceBundle` to `results/`. Key fields:
 ## Project Structure
 
 ```
-agent4target/
+target-scout/
 ├── run.py                       # CLI entry point
-├── requirements.txt
-├── results/                     # JSON output (auto-created)
+├── Makefile                     # make test | eval | api | dev | ui-build | lint | typecheck
 ├── agent4target/
-│   ├── __init__.py
-│   ├── schemas.py               # 7 Pydantic data classes
-│   ├── base_agent.py            # Abstract base: HTTP, retry, clamp()
-│   ├── scoring_agent.py         # Weighted aggregation
-│   ├── explanation_agent.py     # Deterministic rationale
-│   ├── orchestrator.py          # LangGraph StateGraph DAG
-│   └── agents/
-│       ├── __init__.py
-│       ├── opentargets.py       # Open Targets GraphQL
-│       ├── pharos.py            # PHAROS GraphQL
-│       ├── depmap.py            # DepMap CSV cache
-│       └── pubmed.py            # PubMed E-utilities + OpenAlex
-└── tests/
-    ├── test_schemas.py
-    ├── test_agents.py
-    ├── test_scoring.py
-    ├── test_explanation.py
-    └── fixtures/                # Recorded API responses for unit tests
+│   ├── orchestrator.py          # LangGraph StateGraph (resolve, plan, collect, score, reflect, explain)
+│   ├── planner.py, reflect.py   # LLM planner and reflection loop, with deterministic fallbacks
+│   ├── llm.py                   # provider setup, timeouts, retries, 429/503 back-off, MockLLM
+│   ├── service.py               # analyze_gene / compare_genes: the one path CLI, API and MCP share
+│   ├── api.py                   # FastAPI app and SSE stream; serves ui/dist
+│   ├── mcp_server.py            # MCP tools
+│   ├── schemas.py, scoring_agent.py, explanation_agent.py, grounding.py
+│   ├── fixtures.py, tracing.py, events.py, symbols.py, sources.py, state.py, env.py, base_agent.py
+│   └── agents/                  # opentargets.py, pharos.py, depmap.py, pubmed.py
+├── evals/                       # golden.jsonl, scorers.py, run_evals.py, judges.py, report.json
+├── tests/                       # offline suite; fixtures/ holds recorded gene bundles
+├── ui/                          # React + Vite + TypeScript + Tailwind
+└── .github/workflows/ci.yml
 ```
 
 ---
@@ -377,24 +417,20 @@ That is all. The renormalization logic, the ExplanationAgent, the CLI, and the J
 ## Running Tests
 
 ```bash
-# Unit tests only (uses recorded fixtures, no live API calls)
-pytest tests/ -v
-
-# Include integration tests (hits live APIs, slower)
-pytest tests/ -v --run-integration
-
-# Single agent
-pytest tests/test_agents.py::test_opentargets -v
-
-# Coverage report
-pytest tests/ --cov=agent4target --cov-report=term-missing
+make test                                # whole suite with coverage (offline)
+pytest tests/test_scoring.py -v          # a single file
+make eval                                # offline golden evals -> evals/report.json
+make lint && make typecheck              # ruff and mypy --strict
+npm --prefix ui test                     # UI unit tests (vitest)
 ```
 
-Unit tests use recorded API responses stored in `tests/fixtures/`. To record fresh fixtures after an API schema change:
+Tests never use the network or an API key; a socket guard fails any test that tries. They use recorded bundles in `tests/fixtures/`. To record fresh fixtures (needs network; never edit fixture values by hand):
 
 ```bash
-python tests/record_fixtures.py BRCA1
+python tests/record_fixtures.py BRAF PTEN
+python tests/record_fixtures.py EGFR --force    # re-record an existing one
 ```
+
 ## License
 
 MIT License. See `LICENSE` for details.

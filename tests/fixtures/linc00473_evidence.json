@@ -1,0 +1,125 @@
+{
+  "target_symbol": "LINC00473",
+  "target_ensembl_id": null,
+  "genetic_evidence": null,
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.1,
+    "raw_value": 0.1,
+    "metadata": {
+      "raw_tdl": "Tdark",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:59.932666",
+    "development_level": "Tdark",
+    "protein_name": "Putative transcriptional regulator encoded by LINC00473",
+    "n_ligands": 0,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": null,
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.3464784510187397,
+    "raw_value": 53.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:59:00.874168",
+    "n_publications": 53,
+    "pmids": [
+      "34306345",
+      "41560976",
+      "27140397",
+      "36305147",
+      "32495868",
+      "31081095",
+      "33868467",
+      "37981063",
+      "30071345",
+      "30848493"
+    ],
+    "query_used": "LINC00473[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Oncology",
+      "Colorectal cancer",
+      "Gene",
+      "Cell",
+      "Metastasis",
+      "Long non-coding RNA",
+      "Biomarker"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Colorectal cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.2056,
+  "score_breakdown": {
+    "druggability_evidence": 0.1,
+    "literature_evidence": 0.3465
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "low",
+    "biological_score": 0.2056,
+    "actionability_score": 0.1
+  },
+  "explanation": {
+    "target_symbol": "LINC00473",
+    "overall_assessment": "LINC00473 is a low-confidence therapeutic target (aggregate score: 0.206) [2/4 sources available], supported primarily by PubMed evidence (contribution: 0.15). Overall therapeutic actionability is limited despite strong biological relevance.",
+    "confidence_level": "low",
+    "score_rationale": {
+      "open_targets": "No data returned from Open Targets.",
+      "pharos": "PHAROS development level Tdark — almost nothing known about this target. 0 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.100.",
+      "depmap": "No data returned from DepMap.",
+      "pubmed": "53 publications — modestly studied. Literature predominantly covers: Cancer research, Colorectal cancer. Score=0.346."
+    },
+    "supporting_evidence": [
+      "Druggability: PHAROS level Tdark — 0 drugs, 0 ligands",
+      "Protein: Putative transcriptional regulator encoded by LINC00473",
+      "Literature: 53 PubMed publications (query: LINC00473[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Oncology, Colorectal cancer, Gene"
+    ],
+    "caveats": [
+      "Tdark target: LINC00473 is poorly characterized in PHAROS — no approved drugs, few known ligands. Significant research investment would be required before this target can be drugged.",
+      "Incomplete analysis: data unavailable from Open Targets, DepMap. Score may be under- or over-estimated relative to targets with complete data.",
+      "Low overall evidence score (0.206). This target is not strongly supported by current data. Re-evaluate if new experimental data becomes available.",
+      "Pipeline warning: Open Targets skipped — Ensembl ID could not be resolved",
+      "Pipeline warning: DepMap returned no data"
+    ],
+    "diseases_summary": null
+  },
+  "status": "done",
+  "errors": [
+    "Open Targets skipped — Ensembl ID could not be resolved",
+    "DepMap returned no data"
+  ],
+  "created_at": "2026-12-20T12:58:58.994099",
+  "completed_at": "2026-12-20T12:59:00.900719Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "druggability_evidence": 0.5714,
+      "literature_evidence": 0.4286
+    }
+  }
+}

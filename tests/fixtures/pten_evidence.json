@@ -1,0 +1,210 @@
+{
+  "target_symbol": "PTEN",
+  "target_ensembl_id": "ENSG00000171862",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.9907489415471098,
+    "raw_value": 0.8726074930023214,
+    "metadata": {
+      "ensembl_id": "ENSG00000171862",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "PTEN"
+    },
+    "retrieved_at": "2026-12-20T12:58:09.693987",
+    "top_disease_id": "MONDO_0008021",
+    "top_disease_name": "Cowden syndrome 1",
+    "top_disease_score": 0.8726074930023214,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0008021",
+        "disease_name": "Cowden syndrome 1",
+        "score": 0.8726074930023214
+      },
+      {
+        "disease_id": "MONDO_0011537",
+        "disease_name": "macrocephaly-autism syndrome",
+        "score": 0.817145923060068
+      },
+      {
+        "disease_id": "MONDO_0017623",
+        "disease_name": "PTEN hamartoma tumor syndrome",
+        "score": 0.8079505634423936
+      },
+      {
+        "disease_id": "MONDO_0016063",
+        "disease_name": "Cowden disease",
+        "score": 0.784210922203839
+      },
+      {
+        "disease_id": "MONDO_0013092",
+        "disease_name": "glioma susceptibility 2",
+        "score": 0.7633661964494893
+      },
+      {
+        "disease_id": "MONDO_0007924",
+        "disease_name": "Bannayan-Riley-Ruvalcaba syndrome",
+        "score": 0.7310582993976381
+      },
+      {
+        "disease_id": "MONDO_0021042",
+        "disease_name": "glioma",
+        "score": 0.7249667498556143
+      },
+      {
+        "disease_id": "MONDO_0011962",
+        "disease_name": "endometrial cancer",
+        "score": 0.7225475653154415
+      },
+      {
+        "disease_id": "MONDO_0005105",
+        "disease_name": "melanoma",
+        "score": 0.7106257994047525
+      },
+      {
+        "disease_id": "MONDO_0010150",
+        "disease_name": "head and neck squamous cell carcinoma",
+        "score": 0.7024887420662325
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.4,
+    "raw_value": 0.4,
+    "metadata": {
+      "raw_tdl": "Tbio",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:09.987821",
+    "development_level": "Tbio",
+    "protein_name": "Phosphatidylinositol 3,4,5-trisphosphate 3-phosphatase and dual-specificity protein phosphatase PTEN",
+    "n_ligands": 1,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.00657672849915683,
+    "raw_value": 0.0066,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "PTEN"
+    },
+    "retrieved_at": "2026-12-20T12:58:09.097119",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 13,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.011,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.8583795345178309,
+    "raw_value": 19583.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:10.946844",
+    "n_publications": 19583,
+    "pmids": [
+      "30738865",
+      "40051316",
+      "10547389",
+      "34953682",
+      "38281224",
+      "24905788",
+      "38194804",
+      "41408399",
+      "26700035",
+      "33750924"
+    ],
+    "query_used": "PTEN[Gene] AND cancer",
+    "top_concepts": [
+      "PTEN",
+      "Cancer research",
+      "PI3K/AKT/mTOR pathway",
+      "Carcinogenesis",
+      "Signal transduction",
+      "Cell biology",
+      "Tensin",
+      "Tumor suppressor gene"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.9411,
+  "score_breakdown": {
+    "genetic_evidence": 0.9907,
+    "druggability_evidence": 0.4,
+    "dependency_evidence": 0.9934,
+    "literature_evidence": 0.8584
+  },
+  "scoring_result": {
+    "target_type": "tumor_suppressor",
+    "direct_target": false,
+    "indirect_target": true,
+    "confidence": "high",
+    "biological_score": 0.9411,
+    "actionability_score": 0.6
+  },
+  "explanation": {
+    "target_symbol": "PTEN",
+    "overall_assessment": "PTEN is a high-confidence cancer-associated tumor suppressor (biological score: 0.941), not directly druggable, supported primarily by Open Targets evidence (contribution: 0.62), with limited clinical druggability (no approved drugs).",
+    "confidence_level": "high",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Cowden syndrome 1 (score 0.873). Score=0.991 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tbio — biologically characterized, no drugs yet. 1 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.400.",
+      "depmap": "Dependent in 13/1186 cancer cell lines (1.1%). Low dependency is expected for tumor suppressors, which are typically inactivated in cancer. Raw score=0.007.",
+      "pubmed": "19,583 publications — landmark gene in the field. Literature predominantly covers: Cancer research. Score=0.858."
+    },
+    "supporting_evidence": [
+      "Genetic association: endometrial cancer (Open Targets score: 0.723)",
+      "Disease breadth: associated with 10 diseases — Cowden syndrome 1 (0.87), macrocephaly-autism syndrome (0.82), PTEN hamartoma tumor syndrome (0.81)",
+      "Druggability: PHAROS level Tbio — 0 drugs, 1 ligands",
+      "Protein: Phosphatidylinositol 3,4,5-trisphosphate 3-phosphatase and dual-specificity protein phosphatase PTEN",
+      "Cancer dependency: essential in 13/1186 cell lines (1.1%)",
+      "Literature: 19,583 PubMed publications (query: PTEN[Gene] AND cancer)",
+      "Key concepts in literature: PTEN, Cancer research, PI3K/AKT/mTOR pathway, Carcinogenesis"
+    ],
+    "caveats": [
+      "Tumor suppressor biology: PTEN is frequently inactivated in cancer, resulting in low dependency scores. This limits direct drug targeting but enables indirect strategies such as synthetic lethality."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: Cowden syndrome 1 (0.87), macrocephaly-autism syndrome (0.82), PTEN hamartoma tumor syndrome (0.81), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:58:08.940152",
+  "completed_at": "2026-12-20T12:58:10.954209Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.625,
+      "druggability_evidence": 0.0,
+      "dependency_evidence": 0.0,
+      "literature_evidence": 0.375
+    }
+  }
+}

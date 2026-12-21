@@ -16,9 +16,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
-from .schemas import EvidenceBundle, PipelineStatus
+from .schemas import HIGH_THRESHOLD, MEDIUM_THRESHOLD, EvidenceBundle, PipelineStatus
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +53,21 @@ DEFAULT_WEIGHTS: dict[str, float] = {
 }
 
 
+# Weight regimes applied once a target has been classified.
+ONCOGENE_WEIGHTS: dict[str, float] = {
+    "genetic_evidence":      0.35,
+    "dependency_evidence":   0.35,
+    "druggability_evidence": 0.20,
+    "literature_evidence":   0.10,
+}
+
+TUMOR_SUPPRESSOR_WEIGHTS: dict[str, float] = {
+    "genetic_evidence":      0.50,
+    "literature_evidence":   0.30,
+    "pathway_actionability": 0.20,
+}
+
+
 class ScoringAgent:
     """
     Computes aggregate_score for a populated EvidenceBundle.
@@ -72,7 +86,7 @@ class ScoringAgent:
         })
     """
 
-    def __init__(self, weights: Optional[dict[str, float]] = None):
+    def __init__(self, weights: dict[str, float] | None = None):
         """
         Args:
             weights: Optional custom weight dict. Keys must match evidence
@@ -123,18 +137,9 @@ class ScoringAgent:
         target_type = self.classify_target(bundle)
 
         if target_type == "oncogene":
-            custom_weights = {
-                "genetic_evidence": 0.35,
-                "dependency_evidence": 0.35,
-                "druggability_evidence": 0.20,
-                "literature_evidence": 0.10,
-            }
+            custom_weights = ONCOGENE_WEIGHTS.copy()
         elif target_type == "tumor_suppressor":
-            custom_weights = {
-                "genetic_evidence": 0.50,
-                "literature_evidence": 0.30,
-                "pathway_actionability": 0.20,
-            }
+            custom_weights = TUMOR_SUPPRESSOR_WEIGHTS.copy()
         else:
             custom_weights = self.weights.copy()
 
@@ -168,7 +173,9 @@ class ScoringAgent:
             )
             bundle.aggregate_score = 0.0
             bundle.score_breakdown  = {}
-            bundle.errors.append("No evidence sources returned data — score is 0.0")
+            warning = "No evidence sources returned data — score is 0.0"
+            if warning not in bundle.errors:  # scoring re-runs after a retry round
+                bundle.errors.append(warning)
             bundle.status = PipelineStatus.DONE
             bundle.scoring_result = {
                 "target_type": target_type,
@@ -221,9 +228,9 @@ class ScoringAgent:
 
         # Compute confidence
         def get_confidence(score: float) -> str:
-            if score >= 0.65:
+            if score >= HIGH_THRESHOLD:
                 return "high"
-            elif score >= 0.35:
+            elif score >= MEDIUM_THRESHOLD:
                 return "medium"
             else:
                 return "low"
@@ -242,7 +249,10 @@ class ScoringAgent:
         direct_target = False
         indirect_target = False
         if target_type == "oncogene":
-            direct_target = bundle.dependency_evidence and bundle.dependency_evidence.score > 0.25
+            direct_target = (
+                bundle.dependency_evidence is not None
+                and bundle.dependency_evidence.score > 0.25
+            )
         elif target_type == "tumor_suppressor":
             indirect_target = True
 
@@ -257,12 +267,15 @@ class ScoringAgent:
 
         bundle.scoring_result = result
 
+        score_summary = ", ".join(
+            f"{slot.split('_')[0]}={value:.3f}" for slot, value in available.items()
+        )
         logger.info(
             f"[Scoring] {bundle.target_symbol}: "
             f"biological_score={result['biological_score']:.3f} "
             f"type={target_type} "
             f"from {len(available)} sources "
-            f"({', '.join(f'{s.split('_')[0]}={v:.3f}' for s, v in available.items())})"
+            f"({score_summary})"
         )
 
         bundle.status = PipelineStatus.DONE

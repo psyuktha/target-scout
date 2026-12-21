@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import io
 import logging
 import os
-from typing import Optional
+from typing import Any
+
 import httpx
 import pandas as pd
 
@@ -40,11 +42,11 @@ class DepMapAgent(BaseAgent[DependencyEvidence]):
     """
 
     name = "depmap"
-    BASE_URL = DEPMAP_SUMMARY_URL  
-    def __init__(self, cache_path: str = DEFAULT_CACHE_PATH, **kwargs):
+    BASE_URL = DEPMAP_SUMMARY_URL
+    def __init__(self, cache_path: str = DEFAULT_CACHE_PATH, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.cache_path = cache_path
-        self._df: Optional[pd.DataFrame] = None  
+        self._df: pd.DataFrame | None = None
 
     async def _load_dataframe(self) -> pd.DataFrame:
         """
@@ -60,7 +62,7 @@ class DepMapAgent(BaseAgent[DependencyEvidence]):
             self._df = pd.read_csv(self.cache_path)
             return self._df
 
-        logger.info(f"[DepMap] Downloading gene dependency summary from DepMap portal...")
+        logger.info("[DepMap] Downloading gene dependency summary from DepMap portal...")
         os.makedirs(os.path.dirname(self.cache_path), exist_ok=True)
 
         try:
@@ -77,7 +79,7 @@ class DepMapAgent(BaseAgent[DependencyEvidence]):
             logger.error(f"[DepMap] Failed to download CSV: {e}")
             raise
 
-    def _find_gene_row(self, df: pd.DataFrame, gene_symbol: str) -> Optional[pd.Series]:
+    def _find_gene_row(self, df: pd.DataFrame, gene_symbol: str) -> pd.Series | None:
         """
         Find the Chronos_Combined row for a gene symbol.
 
@@ -86,7 +88,7 @@ class DepMapAgent(BaseAgent[DependencyEvidence]):
 
         Returns the first matching row, or None if not found.
         """
-        
+
         chronos_mask = df["Dataset"] == "DependencyEnum.Chronos_Combined"
         gene_mask = (
             df["Gene"].str.startswith(gene_symbol + " ")
@@ -112,8 +114,8 @@ class DepMapAgent(BaseAgent[DependencyEvidence]):
     async def collect(
         self,
         target_symbol: str,
-        **kwargs,
-    ) -> Optional[DependencyEvidence]:
+        **kwargs: Any,
+    ) -> DependencyEvidence | None:
         """
         Fetch and score DepMap dependency evidence for a gene.
 
@@ -197,7 +199,7 @@ class DepMapAgent(BaseAgent[DependencyEvidence]):
             logger.error(f"[DepMap] Error processing row for {target_symbol}: {e}")
             return None
 
-    async def clear_cache(self):
+    async def clear_cache(self) -> None:
         """
         Delete the local CSV cache.
         Call this to force re-download of the latest DepMap data.

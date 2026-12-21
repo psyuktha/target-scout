@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* A source with no data: hatched, never an empty (zero) bar. */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #e2e8f0 0,
+    #e2e8f0 4px,
+    #f8fafc 4px,
+    #f8fafc 8px
+  );
+}
+
+@keyframes pulse-dot {
+  50% { opacity: 0.35; }
+}
+.running-dot { animation: pulse-dot 1.2s ease-in-out infinite; }

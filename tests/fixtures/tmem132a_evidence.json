@@ -1,0 +1,211 @@
+{
+  "target_symbol": "TMEM132A",
+  "target_ensembl_id": "ENSG00000006118",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.4736538106096342,
+    "raw_value": 0.35551236206484577,
+    "metadata": {
+      "ensembl_id": "ENSG00000006118",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "TMEM132A"
+    },
+    "retrieved_at": "2026-12-20T12:58:34.096141",
+    "top_disease_id": "MONDO_0005559",
+    "top_disease_name": "neurodegenerative disease",
+    "top_disease_score": 0.35551236206484577,
+    "all_associations": [
+      {
+        "disease_id": "MONDO_0005559",
+        "disease_name": "neurodegenerative disease",
+        "score": 0.35551236206484577
+      },
+      {
+        "disease_id": "MONDO_0019338",
+        "disease_name": "sarcoidosis",
+        "score": 0.3176677818476698
+      },
+      {
+        "disease_id": "MONDO_0005061",
+        "disease_name": "lung adenocarcinoma",
+        "score": 0.07447034071896741
+      },
+      {
+        "disease_id": "MONDO_0005399",
+        "disease_name": "venous thromboembolism",
+        "score": 0.07391597093694036
+      },
+      {
+        "disease_id": "MONDO_0018921",
+        "disease_name": "Meckel syndrome",
+        "score": 0.0617258282642956
+      },
+      {
+        "disease_id": "MONDO_0013127",
+        "disease_name": "asphyxiating thoracic dystrophy 3",
+        "score": 0.055179812220487165
+      },
+      {
+        "disease_id": "MONDO_0013038",
+        "disease_name": "CLOVES syndrome",
+        "score": 0.05432043639727448
+      },
+      {
+        "disease_id": "MONDO_0009331",
+        "disease_name": "isolated hemihyperplasia",
+        "score": 0.05334428360608852
+      },
+      {
+        "disease_id": "MONDO_0010172",
+        "disease_name": "VACTERL with hydrocephalus",
+        "score": 0.05219227240071507
+      },
+      {
+        "disease_id": "MONDO_0017850",
+        "disease_name": "sirenomelia",
+        "score": 0.051543454433601935
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.4,
+    "raw_value": 0.4,
+    "metadata": {
+      "raw_tdl": "Tbio",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:34.295457",
+    "development_level": "Tbio",
+    "protein_name": "Transmembrane protein 132A",
+    "n_ligands": 0,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.000505902192242833,
+    "raw_value": 0.0005,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "TMEM132A"
+    },
+    "retrieved_at": "2026-12-20T12:58:33.568869",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 1,
+    "n_total_lines": 1186,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.0008,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.28627250417990296,
+    "raw_value": 26.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:35.254028",
+    "n_publications": 26,
+    "pmids": [
+      "39473405",
+      "42203132",
+      "41874757",
+      "42277119",
+      "36441075",
+      "38947398",
+      "36195908",
+      "42035383",
+      "39385148",
+      "39972314"
+    ],
+    "query_used": "TMEM132A[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Oncology",
+      "Gene",
+      "Gene expression",
+      "Signal transduction",
+      "Gene expression profiling",
+      "Breast cancer",
+      "Transcriptome"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research",
+      "Breast cancer"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.2889,
+  "score_breakdown": {
+    "genetic_evidence": 0.4737,
+    "druggability_evidence": 0.4,
+    "dependency_evidence": 0.0005,
+    "literature_evidence": 0.2863
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "low",
+    "biological_score": 0.2889,
+    "actionability_score": 0.4
+  },
+  "explanation": {
+    "target_symbol": "TMEM132A",
+    "overall_assessment": "TMEM132A is a low-confidence therapeutic target (aggregate score: 0.289), supported primarily by Open Targets evidence (contribution: 0.17).",
+    "confidence_level": "low",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: neurodegenerative disease (score 0.356). Score=0.474 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tbio — biologically characterized, no drugs yet. 0 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.400.",
+      "depmap": "Dependent in 1/1186 cancer cell lines (0.1%). Score=0.001.",
+      "pubmed": "26 publications — modestly studied. Literature predominantly covers: Cancer research, Breast cancer. Score=0.286."
+    },
+    "supporting_evidence": [
+      "Genetic association: neurodegenerative disease (Open Targets score: 0.356)",
+      "Disease breadth: associated with 10 diseases — neurodegenerative disease (0.36), sarcoidosis (0.32), lung adenocarcinoma (0.07)",
+      "Druggability: PHAROS level Tbio — 0 drugs, 0 ligands",
+      "Protein: Transmembrane protein 132A",
+      "Cancer dependency: essential in 1/1186 cell lines (0.1%)",
+      "Literature: 26 PubMed publications (query: TMEM132A[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Oncology, Gene, Gene expression"
+    ],
+    "caveats": [
+      "Low overall evidence score (0.289). This target is not strongly supported by current data. Re-evaluate if new experimental data becomes available."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: neurodegenerative disease (0.36), sarcoidosis (0.32), lung adenocarcinoma (0.07), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:58:33.460534",
+  "completed_at": "2026-12-20T12:58:35.258947Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.3,
+      "literature_evidence": 0.15
+    }
+  }
+}

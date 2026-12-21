@@ -1,0 +1,200 @@
+{
+  "target_symbol": "ZNF678",
+  "target_ensembl_id": "ENSG00000181450",
+  "genetic_evidence": {
+    "source": "open_targets",
+    "evidence_type": "genetic_association",
+    "score": 0.5332092701357458,
+    "raw_value": 0.41506782159095745,
+    "metadata": {
+      "ensembl_id": "ENSG00000181450",
+      "breadth_bonus": 0.1181,
+      "symbol_verified": "ZNF678"
+    },
+    "retrieved_at": "2026-12-20T12:58:25.135372",
+    "top_disease_id": "HP_0000924",
+    "top_disease_name": "Abnormality of the skeletal system",
+    "top_disease_score": 0.41506782159095745,
+    "all_associations": [
+      {
+        "disease_id": "HP_0000924",
+        "disease_name": "Abnormality of the skeletal system",
+        "score": 0.41506782159095745
+      },
+      {
+        "disease_id": "MONDO_0004981",
+        "disease_name": "atrial fibrillation",
+        "score": 0.3572280511539748
+      },
+      {
+        "disease_id": "MONDO_0005281",
+        "disease_name": "gallbladder disorder",
+        "score": 0.2356163829709872
+      },
+      {
+        "disease_id": "MONDO_0002657",
+        "disease_name": "breast disorder",
+        "score": 0.2356163829709872
+      },
+      {
+        "disease_id": "MONDO_0002041",
+        "disease_name": "fungal infectious disease",
+        "score": 0.23275521042329703
+      },
+      {
+        "disease_id": "EFO_0009578",
+        "disease_name": "placental retention",
+        "score": 0.21716227823484563
+      },
+      {
+        "disease_id": "MONDO_0004892",
+        "disease_name": "refractive error",
+        "score": 0.08498718805700006
+      },
+      {
+        "disease_id": "MONDO_0005338",
+        "disease_name": "open-angle glaucoma",
+        "score": 0.05642239605101221
+      },
+      {
+        "disease_id": "MONDO_0006632",
+        "disease_name": "osteoarthritis, hand",
+        "score": 0.05468347026945355
+      },
+      {
+        "disease_id": "MONDO_0002342",
+        "disease_name": "chondromalacia",
+        "score": 0.05373671357352232
+      }
+    ],
+    "n_diseases": 10
+  },
+  "druggability_evidence": {
+    "source": "pharos",
+    "evidence_type": "drug_target",
+    "score": 0.1,
+    "raw_value": 0.1,
+    "metadata": {
+      "raw_tdl": "Tdark",
+      "drug_bonus": 0.0,
+      "disease_bonus": 0.0
+    },
+    "retrieved_at": "2026-12-20T12:58:25.341490",
+    "development_level": "Tdark",
+    "protein_name": "Zinc finger protein 678",
+    "n_ligands": 0,
+    "n_drugs": 0,
+    "n_diseases": 0
+  },
+  "dependency_evidence": {
+    "source": "depmap",
+    "evidence_type": "dependency_score",
+    "score": 0.0,
+    "raw_value": 0.0,
+    "metadata": {
+      "penalty_applied": 0.0,
+      "penalty_reason": null,
+      "dataset": "DependencyEnum.Chronos_Combined",
+      "gene_column_value": "ZNF678"
+    },
+    "retrieved_at": "2026-12-20T12:58:24.599856",
+    "dataset": "DependencyEnum.Chronos_Combined",
+    "n_dependent_lines": 0,
+    "n_total_lines": 45,
+    "n_strongly_selective": 0,
+    "is_common_essential": false,
+    "dependency_fraction": 0.0,
+    "selectivity_fraction": 0.0
+  },
+  "literature_evidence": {
+    "source": "pubmed",
+    "evidence_type": "literature",
+    "score": 0.0,
+    "raw_value": 0.0,
+    "metadata": {
+      "disease_term": "cancer",
+      "openalex_papers_analyzed": 10,
+      "log_ceiling": 11.51293546492023
+    },
+    "retrieved_at": "2026-12-20T12:58:25.723328",
+    "n_publications": 0,
+    "pmids": [],
+    "query_used": "ZNF678[Gene] AND cancer",
+    "top_concepts": [
+      "Cancer research",
+      "Gene",
+      "Cell biology",
+      "Gene expression",
+      "Messenger RNA",
+      "Biomarker",
+      "Oncogene",
+      "Cell cycle"
+    ],
+    "cancer_types_mentioned": [
+      "Cancer research"
+    ],
+    "n_papers_analyzed": 0,
+    "summary": null
+  },
+  "synthetic_lethality_score": null,
+  "pathway_actionability": null,
+  "aggregate_score": 0.2066,
+  "score_breakdown": {
+    "genetic_evidence": 0.5332,
+    "druggability_evidence": 0.1,
+    "dependency_evidence": 0.0,
+    "literature_evidence": 0.0
+  },
+  "scoring_result": {
+    "target_type": "unknown",
+    "direct_target": false,
+    "indirect_target": false,
+    "confidence": "low",
+    "biological_score": 0.2066,
+    "actionability_score": 0.1
+  },
+  "explanation": {
+    "target_symbol": "ZNF678",
+    "overall_assessment": "ZNF678 is a low-confidence therapeutic target (aggregate score: 0.207), supported primarily by Open Targets evidence (contribution: 0.19). Overall therapeutic actionability is limited despite strong biological relevance.",
+    "confidence_level": "low",
+    "score_rationale": {
+      "open_targets": "Associated with 10 diseases in Open Targets. Strongest: Abnormality of the skeletal system (score 0.415). Score=0.533 (includes breadth bonus for multi-disease relevance).",
+      "pharos": "PHAROS development level Tdark — almost nothing known about this target. 0 ligands (no approved drugs yet). Linked to 0 diseases. Score=0.100.",
+      "depmap": "Dependent in 0/45 cancer cell lines (0.0%). Score=0.000.",
+      "pubmed": "No publications found. Literature predominantly covers: Cancer research. Score=0.000."
+    },
+    "supporting_evidence": [
+      "Genetic association: Abnormality of the skeletal system (Open Targets score: 0.415)",
+      "Disease breadth: associated with 10 diseases — Abnormality of the skeletal system (0.42), atrial fibrillation (0.36), gallbladder disorder (0.24)",
+      "Druggability: PHAROS level Tdark — 0 drugs, 0 ligands",
+      "Protein: Zinc finger protein 678",
+      "Cancer dependency: essential in 0/45 cell lines (0.0%)",
+      "Literature: 0 PubMed publications (query: ZNF678[Gene] AND cancer)",
+      "Key concepts in literature: Cancer research, Gene, Cell biology, Gene expression"
+    ],
+    "caveats": [
+      "Tdark target: ZNF678 is poorly characterized in PHAROS — no approved drugs, few known ligands. Significant research investment would be required before this target can be drugged.",
+      "Low overall evidence score (0.207). This target is not strongly supported by current data. Re-evaluate if new experimental data becomes available."
+    ],
+    "diseases_summary": "Associated with 10 diseases in Open Targets: Abnormality of the skeletal system (0.42), atrial fibrillation (0.36), gallbladder disorder (0.24), and 7 more."
+  },
+  "status": "done",
+  "errors": [],
+  "created_at": "2026-12-20T12:58:24.502222",
+  "completed_at": "2026-12-20T12:58:25.730610Z",
+  "metadata": {
+    "resolution": "found",
+    "sources_queried": [
+      "open_targets",
+      "pharos",
+      "depmap",
+      "pubmed"
+    ],
+    "normalized_weights": {
+      "genetic_evidence": 0.35,
+      "druggability_evidence": 0.2,
+      "dependency_evidence": 0.3,
+      "literature_evidence": 0.15
+    }
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "run_id": "854490210b4c47c9bc72b9175e8644bb",
+  "created_at": "2026-12-20T13:14:35+00:00",
+  "mode": "offline",
+  "summary": {
+    "n_cases": 14,
+    "n_skipped": 0,
+    "n_passed": 14,
+    "pass_rate": 1.0,
+    "threshold": 1.0,
+    "tier_accuracy": 1.0,
+    "score_in_range_rate": 1.0,
+    "sources_sufficient_rate": 1.0,
+    "grounded_rate": 1.0,
+    "avg_latency_ms": 448
+  },
+  "cases": [
+    {
+      "gene": "BRAF",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.6969,
+      "expected_min": 0.6469,
+      "expected_max": 0.7469,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 379,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "BRCA1",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.9259,
+      "expected_min": 0.8759,
+      "expected_max": 0.9759,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 478,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "C10orf120",
+      "expected_tier": "LOW",
+      "expected_error": null,
+      "predicted_tier": "LOW",
+      "predicted_error": null,
+      "score": 0.1123,
+      "expected_min": 0.0623,
+      "expected_max": 0.1623,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 405,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "EGFR",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.7237,
+      "expected_min": 0.6737,
+      "expected_max": 0.7737,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 374,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "ERBB2",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.6802,
+      "expected_min": 0.6302,
+      "expected_max": 0.7302,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 396,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "KRAS",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.7297,
+      "expected_min": 0.6797,
+      "expected_max": 0.7797,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 393,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "LINC00473",
+      "expected_tier": "LOW",
+      "expected_error": null,
+      "predicted_tier": "LOW",
+      "predicted_error": null,
+      "score": 0.2056,
+      "expected_min": 0.1556,
+      "expected_max": 0.2556,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 523,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "MYC",
+      "expected_tier": "MEDIUM",
+      "expected_error": null,
+      "predicted_tier": "MEDIUM",
+      "predicted_error": null,
+      "score": 0.6063,
+      "expected_min": 0.5563,
+      "expected_max": 0.6563,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 414,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "PTEN",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.9411,
+      "expected_min": 0.8911,
+      "expected_max": 0.9911,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 379,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "SACK1A",
+      "expected_tier": "LOW",
+      "expected_error": null,
+      "predicted_tier": "LOW",
+      "predicted_error": null,
+      "score": 0.2909,
+      "expected_min": 0.2409,
+      "expected_max": 0.3409,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 513,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "TMEM132A",
+      "expected_tier": "LOW",
+      "expected_error": null,
+      "predicted_tier": "LOW",
+      "predicted_error": null,
+      "score": 0.2889,
+      "expected_min": 0.2389,
+      "expected_max": 0.3389,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 391,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "TP53",
+      "expected_tier": "HIGH",
+      "expected_error": null,
+      "predicted_tier": "HIGH",
+      "predicted_error": null,
+      "score": 0.9601,
+      "expected_min": 0.9101,
+      "expected_max": 1.0,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 376,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "ZNF678",
+      "expected_tier": "LOW",
+      "expected_error": null,
+      "predicted_tier": "LOW",
+      "predicted_error": null,
+      "score": 0.2066,
+      "expected_min": 0.1566,
+      "expected_max": 0.2566,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 622,
+      "error": null,
+      "skipped": false
+    },
+    {
+      "gene": "ZZZNOTAGENE9",
+      "expected_tier": null,
+      "expected_error": "gene_not_found",
+      "predicted_tier": null,
+      "predicted_error": "gene_not_found",
+      "score": null,
+      "expected_min": null,
+      "expected_max": null,
+      "scorers": {
+        "tier_match": true,
+        "score_in_range": true,
+        "sources_sufficient": true,
+        "no_hallucinated_numbers": true
+      },
+      "passed": true,
+      "ungrounded_numbers": [],
+      "latency_ms": 632,
+      "error": "Open Targets skipped \u2014 Ensembl ID could not be resolved; No evidence sources returned data \u2014 score is 0.0; PHAROS returned no data; DepMap returned no data; PubMed returned no data",
+      "skipped": false
+    }
+  ],
+  "mlflow_url": null
+}

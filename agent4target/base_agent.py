@@ -1,11 +1,16 @@
 # Abstract base class for all evidence collector agents.
 from __future__ import annotations
+
 import asyncio
 import logging
 from abc import ABC, abstractmethod
-from typing import Generic, Optional, TypeVar
+from types import TracebackType
+from typing import Any, Generic, TypeVar
+
 import httpx
+
 from .schemas import EvidenceItem
+
 T = TypeVar("T", bound=EvidenceItem)
 
 logger = logging.getLogger(__name__)
@@ -15,14 +20,14 @@ class BaseAgent(ABC, Generic[T]):
     """
     Abstract base class for all evidence collector agents.
     """
-    name: str = "base_agent"    
-    BASE_URL: str = ""          
+    name: str = "base_agent"
+    BASE_URL: str = ""
 
     def __init__(
         self,
-        api_key:     Optional[str] = None,
-        timeout:     float = 30.0,   
-        max_retries: int   = 3,     
+        api_key:     str | None = None,
+        timeout:     float = 30.0,
+        max_retries: int   = 3,
     ):
         """
         Args:
@@ -34,9 +39,9 @@ class BaseAgent(ABC, Generic[T]):
         self.api_key     = api_key
         self.timeout     = timeout
         self.max_retries = max_retries
-        self._client: Optional[httpx.AsyncClient] = None
+        self._client: httpx.AsyncClient | None = None
 
-    async def __aenter__(self) -> "BaseAgent[T]":
+    async def __aenter__(self) -> BaseAgent[T]:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -48,15 +53,26 @@ class BaseAgent(ABC, Generic[T]):
         )
         return self
 
-    async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         if self._client is not None:
             await self._client.aclose()
             self._client = None
 
+    def _http(self) -> httpx.AsyncClient:
+        """The open client; requests must run inside `async with agent:`."""
+        if self._client is None:
+            raise RuntimeError(f"[{self.name}] HTTP client not open; use `async with agent:`")
+        return self._client
+
     # ── Abstract method — every subclass MUST implement this ─────────────────
 
     @abstractmethod
-    async def collect(self, target_symbol: str, **kwargs) -> Optional[T]:
+    async def collect(self, target_symbol: str, **kwargs: Any) -> T | None:
         """
         Fetch evidence for a gene from this agent's data source.
 
@@ -82,7 +98,7 @@ class BaseAgent(ABC, Generic[T]):
         """
         ...
 
-    async def _get(self, url: str, **kwargs) -> dict:
+    async def _get(self, url: str, **kwargs: Any) -> dict[str, Any]:
         """
         Make a GET request with automatic retry on transient failures.
 
@@ -98,13 +114,14 @@ class BaseAgent(ABC, Generic[T]):
             RuntimeError: If all retry attempts are exhausted.
             httpx.HTTPStatusError: On 4xx errors (not retried — our fault).
         """
-        last_error = None
+        last_error: Exception | None = None
 
         for attempt in range(self.max_retries):
             try:
-                response = await self._client.get(url, **kwargs)
-                response.raise_for_status()   
-                return response.json()
+                response = await self._http().get(url, **kwargs)
+                response.raise_for_status()
+                result: dict[str, Any] = response.json()
+                return result
 
             except httpx.HTTPStatusError as e:
                 status = e.response.status_code
@@ -154,7 +171,9 @@ class BaseAgent(ABC, Generic[T]):
             f"Last error: {last_error}"
         )
 
-    async def _post(self, url: str, payload: dict, **kwargs) -> dict:
+    async def _post(
+        self, url: str, payload: dict[str, Any], **kwargs: Any
+    ) -> dict[str, Any]:
         """
         Make a POST request with automatic retry.
 
@@ -172,13 +191,14 @@ class BaseAgent(ABC, Generic[T]):
         Raises:
             RuntimeError: If all retry attempts are exhausted.
         """
-        last_error = None
+        last_error: Exception | None = None
 
         for attempt in range(self.max_retries):
             try:
-                response = await self._client.post(url, json=payload, **kwargs)
+                response = await self._http().post(url, json=payload, **kwargs)
                 response.raise_for_status()
-                return response.json()
+                result: dict[str, Any] = response.json()
+                return result
 
             except httpx.HTTPStatusError as e:
                 status = e.response.status_code

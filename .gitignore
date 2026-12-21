@@ -1,2 +1,20 @@
 venv/
+.venv/
 __pycache__/
+.env
+mlruns/
+ui/node_modules/
+ui/dist/
+
+# Tool caches and coverage output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Run output; keep only committed sample runs
+results/*
+!results/.gitkeep
+!results/sample_*.json
