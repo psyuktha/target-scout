@@ -13,7 +13,7 @@ import pytest
 import evals.run_evals as harness
 from agent4target import llm as llm_module
 from agent4target.env import load_env
-from agent4target.llm import LLMSettings, is_rate_limited, redact, retry_hint_s
+from agent4target.llm import LLMSettings, is_overloaded, is_rate_limited, redact, retry_hint_s
 from agent4target.planner import PlanDecision
 from evals import judges
 from tests.test_llm import MESSAGES, FlakyChat, client
@@ -61,6 +61,29 @@ def record_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 )
 def test_is_rate_limited(error: Exception, expected: bool) -> None:
     assert is_rate_limited(error) is expected
+
+
+def test_503_unavailable_counts_as_overloaded_and_gets_the_patient_backoff() -> None:
+    err = Exception("503 UNAVAILABLE. {'error': {'code': 503, 'status': 'UNAVAILABLE'}}")
+    assert is_overloaded(err) and not is_rate_limited(err)
+    assert not is_overloaded(Exception("504 DEADLINE_EXCEEDED"))
+    assert not is_overloaded(ValueError("bad"))
+
+
+async def test_503_is_retried_with_exponential_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
+    delays = record_sleeps(monkeypatch)
+
+    class Busy(FlakyChat):
+        def _result(self) -> Any:
+            self.attempts += 1
+            if self.attempts <= 2:
+                raise Exception("503 UNAVAILABLE high demand")  # noqa: TRY002
+            return super()._result.__func__(self)  # type: ignore[attr-defined]
+
+    result = await client(
+        Busy(), max_retries=0, rate_limit_retries=5, rate_limit_backoff_s=1.0
+    ).structured(PlanDecision, MESSAGES, label="p")
+    assert result is not None and delays == [1.0, 2.0]
 
 
 def test_is_rate_limited_sees_a_wrapped_cause() -> None:

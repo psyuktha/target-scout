@@ -11,7 +11,8 @@ The provider is chosen by environment variables, never in code:
     LLM_MODEL      model name (mock ignores it)
     GOOGLE_API_KEY needed for google_genai
     LLM_TIMEOUT_S, LLM_MAX_RETRIES, LLM_BACKOFF_S   optional tuning
-    LLM_RATE_LIMIT_RETRIES, LLM_RATE_LIMIT_BACKOFF_S  retries for 429 (rate limited) responses
+    LLM_RATE_LIMIT_RETRIES, LLM_RATE_LIMIT_BACKOFF_S  retries for 429 (rate limited) and 503
+                   (overloaded) responses
 
 Real providers are built with LangChain's `init_chat_model`, so changing provider is a config
 change. `MockLLM` is a scripted offline stand-in used when LLM_PROVIDER=mock.
@@ -52,7 +53,7 @@ class LLMSettings:
     timeout_s: float = 30.0
     max_retries: int = 2  # retries after the first attempt, so up to max_retries + 1 calls
     backoff_s: float = 1.0  # doubled after every failed attempt
-    # 429 (rate limited) is retried separately and more patiently: free tiers limit per minute.
+    # 429 (rate limited) and 503 (overloaded) are retried separately and more patiently: free tiers limit per minute.
     rate_limit_retries: int = 5
     rate_limit_backoff_s: float = 2.0  # doubled after every 429, capped at rate_limit_max_s
     rate_limit_max_s: float = 60.0
@@ -113,6 +114,21 @@ def is_rate_limited(error: BaseException) -> bool:
     return False
 
 
+def is_overloaded(error: BaseException) -> bool:
+    """True for HTTP 503 / UNAVAILABLE ("high demand"): transient, worth the patient back-off."""
+    seen: set[int] = set()
+    err: BaseException | None = error
+    while err is not None and id(err) not in seen:
+        seen.add(id(err))
+        if getattr(err, "code", None) == 503 or getattr(err, "status_code", None) == 503:
+            return True
+        text = str(err)
+        if "503 UNAVAILABLE" in text or "status': 'UNAVAILABLE" in text:
+            return True
+        err = err.__cause__ or err.__context__
+    return False
+
+
 def retry_hint_s(error: BaseException) -> float:
     """The 'Please retry in 35.2s' hint Gemini puts in 429 messages, or 0."""
     match = _RETRY_HINT.search(str(error))
@@ -148,7 +164,7 @@ class LLMClient:
                 )
                 return raw if isinstance(raw, schema) else schema.model_validate(raw)
             except Exception as e:  # noqa: BLE001 - includes TimeoutError and validation errors
-                if is_rate_limited(e):
+                if is_rate_limited(e) or is_overloaded(e):
                     limited += 1
                     if limited > cfg.rate_limit_retries:
                         logger.warning("[llm] %s: still rate limited after %d retries, giving up",

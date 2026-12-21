@@ -20,7 +20,7 @@ from typing import Any
 from mlflow.entities import Feedback
 from mlflow.genai.scorers import Guidelines, Safety, scorer
 
-from agent4target.llm import is_rate_limited, redact, retry_hint_s
+from agent4target.llm import is_overloaded, is_rate_limited, redact, retry_hint_s
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ def call_with_backoff(
         try:
             return call()
         except Exception as e:  # noqa: BLE001
-            if not is_rate_limited(e) or attempt == retries:
+            if not (is_rate_limited(e) or is_overloaded(e)) or attempt == retries:
                 raise
             wait = min(max_s, max(base_s * 2**attempt, retry_hint_s(e)))
             logger.warning("[judge] rate limited (429), retry %d/%d in %.1fs", attempt + 1, retries, wait)
