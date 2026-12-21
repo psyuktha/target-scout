@@ -44,6 +44,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sse_starlette import EventSourceResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
+from starlette.types import Scope
 
 from . import service
 from .fixtures import NoFixtureError, data_mode
@@ -71,6 +73,22 @@ _STATUS_FOR_CODE = {
     "internal": 500,
 }
 _SYMBOL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,29}")
+
+
+class SPAStaticFiles(StaticFiles):
+    """
+    Serve the built UI. A path that is not a file (/compare, /evals: client-side routes) gets
+    index.html so a reload or a shared link works. Missing assets (anything with an extension)
+    and anything under /api stay real 404s.
+    """
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or path.startswith("api/") or "." in Path(path).name:
+                raise
+            return await super().get_response("index.html", scope)
 
 
 class ApiError(Exception):
@@ -222,7 +240,7 @@ def create_app(
 
     # The UI, when it has been built. Mounted last so it never shadows /api.
     if dist.is_dir():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="ui")
+        app.mount("/", SPAStaticFiles(directory=dist, html=True), name="ui")
     return app
 
 

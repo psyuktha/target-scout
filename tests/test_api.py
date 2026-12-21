@@ -472,6 +472,21 @@ def test_ui_dist_is_served_when_it_exists(results_dir: Path, tmp_path: Path) -> 
     assert served.get("/api/health").json()["mode"] in {"live", "fixtures"}  # API not shadowed
 
 
+def test_ui_client_routes_fall_back_to_index_but_missing_assets_do_not(
+    results_dir: Path, tmp_path: Path
+) -> None:
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<html>TargetScout UI</html>")
+    (dist / "assets" / "app.js").write_text("console.log(1)")
+    served = TestClient(create_app(results_dir=results_dir, ui_dist=dist))
+    for route in ("/compare", "/evals", "/compare/anything"):
+        assert "TargetScout UI" in served.get(route).text, route  # reload / shared link works
+    assert served.get("/assets/app.js").text == "console.log(1)"
+    assert_error_shape(served.get("/assets/missing.js"), "not_found", 404)
+    assert_error_shape(served.get("/api/nope"), "not_found", 404)  # the API is never shadowed
+
+
 def test_without_ui_dist_the_root_is_a_404_in_the_error_shape(client: TestClient) -> None:
     assert_error_shape(client.get("/"), "not_found", 404)
 
