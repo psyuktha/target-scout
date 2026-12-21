@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -39,6 +40,31 @@ jobs:
             mlruns/
           if-no-files-found: warn
 
-  # Manual only: LLM judges need a key and network (added in Phase 7).
-  # llm-judges:
-  #   if: github.event_name == 'workflow_dispatch'
+  # Manual only: needs the GOOGLE_API_KEY repository secret and network. Never runs on push/PR.
+  llm-judges:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-judges.txt
+      - name: Install
+        run: pip install -r requirements-judges.txt
+      - name: Live evals with LLM judges
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          LLM_PROVIDER: google_genai
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python evals/run_evals.py --live --judges --report eval-report-live.json
+      - name: Upload live eval report and MLflow run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-live-judges
+          path: |
+            eval-report-live.json
+            mlruns/
+          if-no-files-found: warn

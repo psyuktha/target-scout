@@ -9,3 +9,5 @@ mlflow>=3.0
 fastapi>=0.110
 uvicorn>=0.29
 sse-starlette>=2.0
+langchain-google-genai>=3.0
+python-dotenv>=1.0

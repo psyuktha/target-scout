@@ -21,6 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import service
+from .env import load_env
 from .schemas import ComparisonResult, TargetReport
 
 mcp = MCPServer("target-scout")
@@ -64,6 +65,7 @@ async def compare_targets(genes: list[str]) -> ComparisonResult:
 
 
 def main() -> None:
+    load_env()
     logging.basicConfig(
         stream=sys.stderr,
         level=logging.WARNING,

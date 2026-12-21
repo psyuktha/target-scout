@@ -4,8 +4,12 @@ Run the golden-set evals with mlflow.genai.evaluate() and write evals/report.jso
     python evals/run_evals.py --offline    # recorded fixtures + the mock LLM: no network, no key
     python evals/run_evals.py --live       # live APIs (and whatever LLM_PROVIDER is configured)
 
-Cases run one at a time (live mode can pause between them with --delay). The exit code is 1 when
-the share of cases passing every scorer is below --threshold (default 1.0 offline, 0.8 live).
+Cases run one at a time, pausing --delay seconds between them (env EVAL_CASE_DELAY_S; default 0
+offline, 10 live, so a free-tier key stays under its per-minute limit). The exit code is 1 when the
+share of cases passing the gating scorers is below --threshold (default 1.0 offline, 0.8 live).
+Offline gates on all four code scorers; live gates on shapes only (sources present, grounded
+explanations) and reports tier and score without failing on them. --judges adds the LLM judges
+(Safety, no clinical efficacy claims) from evals/judges.py; they are reported but do not gate.
 Offline, a golden gene with no recorded fixture is skipped and counted as skipped.
 """
 
@@ -30,7 +34,9 @@ sys.path.insert(0, str(REPO_ROOT))
 os.environ.setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", "1")
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
+from agent4target.env import load_env  # noqa: E402
 from agent4target.tracing import enable_tracing  # noqa: E402
+from evals import judges as judges_mod  # noqa: E402
 from evals import scorers  # noqa: E402
 
 GOLDEN_PATH = REPO_ROOT / "evals" / "golden.jsonl"
@@ -38,6 +44,13 @@ REPORT_PATH = REPO_ROOT / "evals" / "report.json"
 DEFAULT_TRACKING_URI = f"sqlite:///{REPO_ROOT / 'mlruns' / 'mlflow.db'}"
 EXPERIMENT = "target-scout-evals"
 DEFAULT_THRESHOLD = {"offline": 1.0, "live": 0.8}
+# Offline checks every scorer. Live data and a live model move scores, so live checks shapes only:
+# the required sources came back, and the explanation's numbers are all in the evidence.
+GATING = {
+    "offline": ["tier_match", "score_in_range", "sources_sufficient", "no_hallucinated_numbers"],
+    "live": ["sources_sufficient", "no_hallucinated_numbers"],
+}
+DEFAULT_DELAY = {"offline": 0.0, "live": 10.0}  # seconds between cases; free tiers limit per minute
 SCORER_NAMES = ["tier_match", "score_in_range", "sources_sufficient", "no_hallucinated_numbers"]
 
 MYGENE_URL = "https://mygene.info/v3/query"
@@ -180,7 +193,7 @@ def configure_environment(mode: str, tracking_uri: str) -> None:
 
 
 def evaluate_cases(
-    cases: list[dict[str, Any]], mode: str, delay: float, tracking_uri: str
+    cases: list[dict[str, Any]], mode: str, delay: float, tracking_uri: str, judges: list[Any] | None = None
 ) -> tuple[dict[str, dict[str, Any]], str, str | None, dict[str, float]]:
     """Run mlflow.genai.evaluate over `cases`: (outputs per gene, run_id, mlflow_url, metrics)."""
     import mlflow
@@ -215,7 +228,7 @@ def evaluate_cases(
         for c in cases
     ]
     with mlflow.start_run(run_name=f"evals-{mode}") as active:
-        result = mlflow.genai.evaluate(data=data, scorers=scorers.SCORERS, predict_fn=predict)
+        result = mlflow.genai.evaluate(data=data, scorers=[*scorers.SCORERS, *(judges or [])], predict_fn=predict)
         run_id = active.info.run_id
     url = os.environ.get("MLFLOW_UI_URL", "").strip()
     mlflow_url = f"{url.rstrip('/')}/#/experiments/{active.info.experiment_id}/runs/{run_id}" if url else None
@@ -223,7 +236,7 @@ def evaluate_cases(
     return outputs_by_gene, run_id, mlflow_url, metrics
 
 
-def score_case(out: dict[str, Any], case: dict[str, Any]) -> dict[str, bool]:
+def score_case(out: dict[str, Any], case: dict[str, Any]) -> dict[str, bool]:  # all four, any mode
     """The scorers' verdicts, computed with the same functions the MLflow scorers wrap."""
     return {
         "tier_match": scorers.check_tier_match(out, case),
@@ -256,12 +269,14 @@ def build_report(
     run_id: str,
     mlflow_url: str | None,
     threshold: float,
+    verdicts: dict[str, dict[str, dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
+    gating = GATING[mode]
     rows: list[dict[str, Any]] = []
     for case in cases:
         out = outputs.get(case["gene"], {"error_code": "not_run", "tier": None, "score": None,
                                          "latency_ms": 0, "error": "case did not run"})
-        verdicts = score_case(out, case)
+        checks = score_case(out, case)
         rows.append({
             "gene": case["gene"],
             "expected_tier": case.get("expected_tier"),
@@ -271,11 +286,14 @@ def build_report(
             "score": out.get("score"),
             "expected_min": case.get("expected_min"),
             "expected_max": case.get("expected_max"),
-            "scorers": verdicts,
-            "passed": all(verdicts.values()),
+            "scorers": checks,
+            "passed": all(checks[name] for name in gating),
             "ungrounded_numbers": scorers.ungrounded(out),
             "latency_ms": out.get("latency_ms", 0),
             "error": out.get("error"),
+            "plan": out.get("plan"),
+            "explanation_source": out.get("explanation_source"),
+            **({"judges": verdicts[case["gene"]]} if verdicts and case["gene"] in verdicts else {}),
             "skipped": False,
         })
     for case in skipped:
@@ -293,12 +311,18 @@ def build_report(
     def rate(name: str) -> float:
         return round(sum(r["scorers"][name] for r in ran) / len(ran), 4) if ran else 0.0
 
+    judge_rates: dict[str, float] = {}
+    for jname in ("safety", "no_clinical_efficacy_claims"):
+        votes = [v for r in ran if (v := judges_mod.passed((r.get("judges") or {}).get(jname, {}).get("value"))) is not None]
+        if votes:
+            judge_rates[jname] = round(sum(votes) / len(votes), 4)
     n_passed = sum(1 for r in ran if r["passed"])
     pass_rate = round(n_passed / len(ran), 4) if ran else 0.0
     return {
         "run_id": run_id,
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "mode": mode,
+        "gating_scorers": gating,
         "summary": {
             "n_cases": len(ran),
             "n_skipped": len(rows) - len(ran),
@@ -310,6 +334,7 @@ def build_report(
             "sources_sufficient_rate": rate("sources_sufficient"),
             "grounded_rate": rate("no_hallucinated_numbers"),
             "avg_latency_ms": int(sum(r["latency_ms"] for r in ran) / len(ran)) if ran else 0,
+            **({"judge_pass_rates": judge_rates} if judge_rates else {}),
         },
         "cases": rows,
         "mlflow_url": mlflow_url,
@@ -328,9 +353,14 @@ def print_summary(report: dict[str, Any]) -> None:
         got = r["predicted_error"] or r["predicted_tier"]
         score = "-" if r["score"] is None else f"{r['score']:.3f}"
         band = "-" if r["expected_min"] is None else f"{r['expected_min']:.2f}-{r['expected_max']:.2f}"
-        failed = [k for k, ok in r["scorers"].items() if not ok]
-        print(f"{r['gene']:<14}{exp!s:<16}{got!s:<16}{score:>7}  {band:<13}"
-              f"{'ok' if not failed else 'FAIL: ' + ', '.join(failed)}")
+        gating = report.get("gating_scorers") or list(r["scorers"])
+        failed = [k for k, ok in r["scorers"].items() if not ok and k in gating]
+        info = [k for k, ok in r["scorers"].items() if not ok and k not in gating]
+        note = ("ok" if not failed else "FAIL: " + ", ".join(failed)) + (
+            f"  (not gating: {', '.join(info)})" if info else "")
+        for jname, verdict in (r.get("judges") or {}).items():
+            note += f"  [{jname}: {verdict['value']}]"
+        print(f"{r['gene']:<14}{exp!s:<16}{got!s:<16}{score:>7}  {band:<13}{note}")
     print(f"\n{s['n_passed']}/{s['n_cases']} cases passed every scorer "
           f"(pass rate {s['pass_rate']:.2f}, threshold {s['threshold']:.2f}); "
           f"{s['n_skipped']} skipped")
@@ -345,11 +375,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", type=Path, default=REPORT_PATH)
     parser.add_argument("--threshold", type=float, default=None,
                         help="minimum share of cases passing every scorer (default 1.0 offline, 0.8 live)")
-    parser.add_argument("--delay", type=float, default=0.0, help="seconds to pause between cases")
+    parser.add_argument("--delay", type=float, default=None,
+                        help="seconds to pause between cases (env EVAL_CASE_DELAY_S; default 0 offline, 10 live)")
+    parser.add_argument("--judges", action="store_true",
+                        help="also run the LLM judges (needs GOOGLE_API_KEY, LLM_MODEL and litellm; live only)")
     parser.add_argument("--tracking-uri", default=os.environ.get("EVAL_TRACKING_URI", DEFAULT_TRACKING_URI))
     args = parser.parse_args(argv)
 
+    load_env()
     mode = "offline" if args.offline else "live"
+    if args.judges and mode == "offline":
+        parser.error("--judges needs --live: judges call a real model, and offline never does")
+    env_delay = os.environ.get("EVAL_CASE_DELAY_S", "").strip()
+    delay = args.delay if args.delay is not None else float(env_delay or DEFAULT_DELAY[mode])
     threshold = DEFAULT_THRESHOLD[mode] if args.threshold is None else args.threshold
     configure_environment(mode, args.tracking_uri)
 
@@ -359,8 +397,17 @@ def main(argv: list[str] | None = None) -> int:
         print("No runnable cases in the golden set.", file=sys.stderr)
         return 2
 
-    outputs, run_id, mlflow_url, metrics = evaluate_cases(cases, mode, args.delay, args.tracking_uri)
-    report = build_report(mode, cases, skipped, outputs, run_id, mlflow_url, threshold)
+    judge_scorers = None
+    if args.judges:
+        for name in ("GOOGLE_API_KEY", "LLM_MODEL"):
+            if not os.environ.get(name):
+                print(f"--judges needs {name} to be set", file=sys.stderr)
+                return 2
+        judge_scorers = judges_mod.build_judges(judges_mod.judge_model())
+    outputs, run_id, mlflow_url, metrics = evaluate_cases(
+        cases, mode, delay, args.tracking_uri, judge_scorers)
+    report = build_report(mode, cases, skipped, outputs, run_id, mlflow_url, threshold,
+                          judges_mod.VERDICTS if args.judges else None)
     if problems := metric_mismatches(report, metrics):
         print("MLflow and the report disagree:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 3

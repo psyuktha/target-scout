@@ -18,6 +18,10 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from agent4target.env import load_env
+
+load_env()  # .env, without overriding real environment variables
+
 from agent4target.orchestrator import Orchestrator
 from agent4target.schemas import EvidenceBundle
 from agent4target.service import InvalidInputError, NoFixtureError, analyze_many

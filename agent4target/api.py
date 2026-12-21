@@ -48,6 +48,7 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from . import service
+from .env import load_env
 from .fixtures import NoFixtureError, data_mode
 from .llm import llm_status
 from .schemas import EvidenceBundle, GeneSummary, iso_z
@@ -298,4 +299,5 @@ def _save(bundle: EvidenceBundle, results_dir: Path) -> None:
         logger.warning("could not cache the run for %s", bundle.target_symbol)
 
 
+load_env()  # .env, without overriding real environment variables
 app = create_app()

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
+# Entry points read .env; tests must never see a developer's keys or settings.
+os.environ["AGENT4TARGET_SKIP_DOTENV"] = "1"
+
 import hashlib
 import json
 import socket
@@ -57,6 +62,7 @@ def _clean_llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         "LLM_PROVIDER", "LLM_MODEL", "GOOGLE_API_KEY",
         "LLM_TIMEOUT_S", "LLM_MAX_RETRIES", "LLM_BACKOFF_S",
+        "LLM_RATE_LIMIT_RETRIES", "LLM_RATE_LIMIT_BACKOFF_S",
     ):
         monkeypatch.delenv(name, raising=False)
 

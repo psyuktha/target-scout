@@ -11,6 +11,7 @@ The provider is chosen by environment variables, never in code:
     LLM_MODEL      model name (mock ignores it)
     GOOGLE_API_KEY needed for google_genai
     LLM_TIMEOUT_S, LLM_MAX_RETRIES, LLM_BACKOFF_S   optional tuning
+    LLM_RATE_LIMIT_RETRIES, LLM_RATE_LIMIT_BACKOFF_S  retries for 429 (rate limited) responses
 
 Real providers are built with LangChain's `init_chat_model`, so changing provider is a config
 change. `MockLLM` is a scripted offline stand-in used when LLM_PROVIDER=mock.
@@ -22,6 +23,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
@@ -50,6 +52,10 @@ class LLMSettings:
     timeout_s: float = 30.0
     max_retries: int = 2  # retries after the first attempt, so up to max_retries + 1 calls
     backoff_s: float = 1.0  # doubled after every failed attempt
+    # 429 (rate limited) is retried separately and more patiently: free tiers limit per minute.
+    rate_limit_retries: int = 5
+    rate_limit_backoff_s: float = 2.0  # doubled after every 429, capped at rate_limit_max_s
+    rate_limit_max_s: float = 60.0
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> LLMSettings:
@@ -68,6 +74,8 @@ class LLMSettings:
             timeout_s=number("LLM_TIMEOUT_S", 30.0),
             max_retries=max(0, int(number("LLM_MAX_RETRIES", 2))),
             backoff_s=max(0.0, number("LLM_BACKOFF_S", 1.0)),
+            rate_limit_retries=max(0, int(number("LLM_RATE_LIMIT_RETRIES", 5))),
+            rate_limit_backoff_s=max(0.0, number("LLM_RATE_LIMIT_BACKOFF_S", 2.0)),
         )
 
 
@@ -84,6 +92,39 @@ class LLM(Protocol):
         ...
 
 
+_RETRY_HINT = re.compile(r"retry in (\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+
+
+def is_rate_limited(error: BaseException) -> bool:
+    """True for an HTTP 429 / RESOURCE_EXHAUSTED error, however the SDK wraps it."""
+    seen: set[int] = set()
+    err: BaseException | None = error
+    while err is not None and id(err) not in seen:
+        seen.add(id(err))
+        for attr in ("code", "status_code", "status"):
+            if getattr(err, attr, None) in (429, "429", "RESOURCE_EXHAUSTED"):
+                return True
+        text = str(err)
+        if "429" in text or "RESOURCE_EXHAUSTED" in text or type(err).__name__ in {
+            "ResourceExhausted", "RateLimitError", "TooManyRequests",
+        }:
+            return True
+        err = err.__cause__ or err.__context__
+    return False
+
+
+def retry_hint_s(error: BaseException) -> float:
+    """The 'Please retry in 35.2s' hint Gemini puts in 429 messages, or 0."""
+    match = _RETRY_HINT.search(str(error))
+    return float(match.group(1)) if match else 0.0
+
+
+def redact(text: str) -> str:
+    """Hide the API key if an SDK error message happens to include it."""
+    key = os.environ.get("GOOGLE_API_KEY", "")
+    return text.replace(key, "***") if len(key) >= 8 else text
+
+
 class LLMClient:
     """A chat model plus the timeout / retry / None-on-failure policy."""
 
@@ -96,23 +137,41 @@ class LLMClient:
     async def structured(
         self, schema: type[T], messages: Sequence[BaseMessage], *, label: str
     ) -> T | None:
-        attempts = self.settings.max_retries + 1
-        for attempt in range(attempts):
+        cfg = self.settings
+        failures = 0  # ordinary failures, capped at max_retries + 1 attempts
+        limited = 0  # 429s, capped separately at rate_limit_retries
+        while True:
             try:
                 runnable = self.chat_model.with_structured_output(schema)
                 raw = await asyncio.wait_for(
-                    runnable.ainvoke(list(messages)), timeout=self.settings.timeout_s
+                    runnable.ainvoke(list(messages)), timeout=cfg.timeout_s
                 )
                 return raw if isinstance(raw, schema) else schema.model_validate(raw)
             except Exception as e:  # noqa: BLE001 - includes TimeoutError and validation errors
+                if is_rate_limited(e):
+                    limited += 1
+                    if limited > cfg.rate_limit_retries:
+                        logger.warning("[llm] %s: still rate limited after %d retries, giving up",
+                                       label, cfg.rate_limit_retries)
+                        return None
+                    wait = min(
+                        cfg.rate_limit_max_s,
+                        max(cfg.rate_limit_backoff_s * 2 ** (limited - 1), retry_hint_s(e)),
+                    )
+                    logger.warning("[llm] %s rate limited (429), retry %d/%d in %.1fs",
+                                   label, limited, cfg.rate_limit_retries, wait)
+                    await asyncio.sleep(wait)
+                    continue
+                failures += 1
+                attempts = cfg.max_retries + 1
                 logger.warning(
                     "[llm] %s attempt %d/%d failed: %s: %s",
-                    label, attempt + 1, attempts, type(e).__name__, e,
+                    label, failures, attempts, type(e).__name__, redact(str(e)),
                 )
-                if attempt + 1 < attempts:
-                    await asyncio.sleep(self.settings.backoff_s * 2**attempt)
-        logger.warning("[llm] %s: giving up after %d attempts", label, attempts)
-        return None
+                if failures >= attempts:
+                    logger.warning("[llm] %s: giving up after %d attempts", label, attempts)
+                    return None
+                await asyncio.sleep(cfg.backoff_s * 2 ** (failures - 1))
 
 
 # --------------------------------------------------------------------------------------
@@ -284,7 +343,7 @@ def get_llm(settings: LLMSettings | None = None) -> LLMClient | None:
                 cfg.model, model_provider=cfg.provider, timeout=cfg.timeout_s, max_retries=0
             )
         except Exception as e:  # noqa: BLE001
-            logger.warning("[llm] could not build %s model %r: %s", cfg.provider, cfg.model, e)
+            logger.warning("[llm] could not build %s model %r: %s", cfg.provider, cfg.model, redact(str(e)))
             return None
         return LLMClient(chat_model, cfg)
     logger.warning("[llm] unknown LLM_PROVIDER %r (expected mock or google_genai)", cfg.provider)

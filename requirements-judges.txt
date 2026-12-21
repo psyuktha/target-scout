@@ -1,0 +1,4 @@
+# Extra packages for the LLM judges (evals/run_evals.py --live --judges): MLflow routes
+# gemini:/<model> through LiteLLM. Not needed for tests, the app or the offline evals.
+-r requirements.txt
+litellm>=1.50

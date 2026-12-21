@@ -236,7 +236,8 @@ def test_offline_run_passes_and_writes_the_report(isolated_env: Path) -> None:
     code, report = run_main(isolated_env, make_golden(isolated_env))
     assert code == 0
     assert report["mode"] == "offline"
-    assert set(report) == {"run_id", "created_at", "mode", "summary", "cases", "mlflow_url"}
+    assert set(report) == {"run_id", "created_at", "mode", "gating_scorers", "summary", "cases",
+                           "mlflow_url"}
     summary = report["summary"]
     assert summary["n_cases"] == 2 and summary["n_skipped"] == 0
     assert summary["tier_accuracy"] == summary["score_in_range_rate"] == 1.0
