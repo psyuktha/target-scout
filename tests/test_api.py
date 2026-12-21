@@ -351,7 +351,7 @@ def test_results_lists_only_evidence_files_newest_first(
     rows = client.get("/api/results").json()
     assert [r["gene"] for r in rows] == ["TP53", "KRAS", "EGFR"]
     assert rows[0] == {"gene": "TP53", "aggregate_score": 0.96, "tier": "HIGH",
-                       "created_at": "2026-12-20T12:00:00+00:00"}
+                       "created_at": "2026-12-20T12:00:00Z"}
     assert rows[1]["tier"] == "LOW"
 
 
@@ -465,3 +465,33 @@ def test_ui_dist_is_served_when_it_exists(results_dir: Path, tmp_path: Path) -> 
 
 def test_without_ui_dist_the_root_is_a_404_in_the_error_shape(client: TestClient) -> None:
     assert_error_shape(client.get("/"), "not_found", 404)
+
+
+# ── Timestamps are UTC with a Z ───────────────────────────────────────────────
+
+Z_STAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z"
+
+
+def test_every_bundle_timestamp_in_the_stream_result_is_utc_with_a_z(
+    client: TestClient, fixtures_mode: None
+) -> None:
+    import re
+
+    bundle = stream(client, "EGFR", use_llm="false")[-1][1]["bundle"]
+    stamps = [bundle["created_at"], bundle["completed_at"]]
+    for slot in ("genetic_evidence", "druggability_evidence", "dependency_evidence",
+                 "literature_evidence"):
+        stamps.append(bundle[slot]["retrieved_at"])
+    assert all(re.fullmatch(Z_STAMP, s) for s in stamps), stamps
+
+
+def test_a_cached_result_and_the_results_list_use_the_same_z_form(
+    client: TestClient, results_dir: Path
+) -> None:
+    import re
+
+    write_result(results_dir, "EGFR", datetime(2026, 12, 20, 9, 30), 0.724)  # naive input
+    cached = client.get("/api/results/EGFR").json()
+    assert re.fullmatch(Z_STAMP, cached["created_at"])
+    assert re.fullmatch(Z_STAMP, cached["completed_at"])
+    assert client.get("/api/results").json()[0]["created_at"] == "2026-12-20T09:30:00Z"

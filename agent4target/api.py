@@ -32,7 +32,7 @@ import logging
 import os
 import re
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +48,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import service
 from .fixtures import NoFixtureError, data_mode
 from .llm import llm_status
-from .schemas import EvidenceBundle, GeneSummary
+from .schemas import EvidenceBundle, GeneSummary, iso_z
 from .symbols import GeneNotFoundError, InvalidInputError, normalize_gene
 from .tracing import last_trace_id
 
@@ -104,12 +104,6 @@ def error_body(code: str, message: str) -> dict[str, dict[str, str]]:
 class CompareRequest(BaseModel):
     genes: list[str]
     use_llm: bool = Field(default=False)
-
-
-def _utc_iso(moment: datetime) -> str:
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(UTC).isoformat(timespec="seconds")
 
 
 def _sse(event: str, data: dict[str, Any]) -> dict[str, str]:
@@ -190,13 +184,11 @@ def create_app(
                 logger.warning("skipping unreadable result file %s", path.name)
                 continue
             stamp = bundle.completed_at or bundle.created_at
-            if stamp.tzinfo is None:
-                stamp = stamp.replace(tzinfo=UTC)
             rows.append((stamp, {
                 "gene": bundle.target_symbol,
                 "aggregate_score": bundle.aggregate_score,
                 "tier": bundle.tier(),
-                "created_at": _utc_iso(stamp),
+                "created_at": iso_z(stamp, "seconds"),
             }))
         rows.sort(key=lambda r: (r[0], r[1]["gene"]), reverse=True)
         return [row for _, row in rows]

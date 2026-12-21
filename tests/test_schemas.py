@@ -107,3 +107,46 @@ def test_gene_summary_keeps_missing_sources_as_none_not_zero() -> None:
 def test_gene_summary_rejects_bad_tier() -> None:
     with pytest.raises(ValidationError):
         GeneSummary(gene="T", tier="EXTREME")  # type: ignore[arg-type]
+
+
+# ── Timestamps: aware UTC in memory, "Z" in JSON ──────────────────────────────
+
+
+def test_naive_timestamps_are_read_as_utc_and_written_with_a_z() -> None:
+    from datetime import UTC, datetime
+
+    from agent4target.schemas import EvidenceBundle
+
+    bundle = EvidenceBundle(target_symbol="EGFR", created_at=datetime(2026, 3, 25, 10, 0, 0))
+    assert bundle.created_at.tzinfo is UTC
+    assert bundle.model_dump(mode="json")["created_at"] == "2026-03-25T10:00:00Z"
+
+
+def test_offsets_are_converted_to_utc() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from agent4target.schemas import EvidenceBundle
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    bundle = EvidenceBundle(target_symbol="EGFR", completed_at=datetime(2026, 1, 1, 5, 30, tzinfo=ist))
+    assert bundle.model_dump(mode="json")["completed_at"] == "2026-01-01T00:00:00Z"
+
+
+def test_default_timestamps_are_aware_and_duration_works() -> None:
+    from datetime import UTC, datetime
+
+    from agent4target.schemas import EvidenceBundle
+
+    bundle = EvidenceBundle(target_symbol="EGFR")
+    assert bundle.created_at.tzinfo is not None
+    bundle.completed_at = datetime.now(UTC)
+    duration = bundle.duration_seconds()  # aware minus naive used to raise TypeError
+    assert duration is not None and duration >= 0
+
+
+def test_old_recordings_with_naive_stamps_load_as_utc() -> None:
+    from tests.conftest import load_fixture
+
+    stamp = load_fixture("BRCA1").genetic_evidence
+    assert stamp is not None and stamp.retrieved_at.utcoffset().total_seconds() == 0  # type: ignore[union-attr]
+    assert stamp.model_dump(mode="json")["retrieved_at"].endswith("Z")

@@ -1,10 +1,33 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field, PlainSerializer, model_validator
+
+
+def as_utc(moment: datetime) -> datetime:
+    """The same instant as an aware UTC datetime. A naive value is taken to already be UTC."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+
+
+def iso_z(moment: datetime, timespec: str = "auto") -> str:
+    """ISO 8601 in UTC with a trailing Z, e.g. 2026-12-20T12:00:00Z."""
+    return as_utc(moment).isoformat(timespec=timespec).replace("+00:00", "Z")
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+# Every timestamp in a bundle is aware UTC in memory and "...Z" in JSON, whatever it was built
+# from. Older recordings stored naive UTC (datetime.utcnow); they load as UTC unchanged.
+UTCDateTime = Annotated[
+    datetime,
+    AfterValidator(as_utc),
+    PlainSerializer(iso_z, return_type=str, when_used="json"),
+]
 
 # Single source of truth for the confidence-tier cut-offs (score >= threshold).
 HIGH_THRESHOLD = 0.65
@@ -92,7 +115,7 @@ class EvidenceItem(BaseModel):
     score: float = Field(ge=0.0, le=1.0)
     raw_value: float | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
-    retrieved_at: datetime = Field(default_factory=datetime.utcnow)
+    retrieved_at: UTCDateTime = Field(default_factory=utc_now)
 
 class DiseaseAssociation(BaseModel):
     """
@@ -311,8 +334,8 @@ class EvidenceBundle(BaseModel):
     # Pipeline tracking
     status: PipelineStatus = PipelineStatus.PENDING
     errors: list[str] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: datetime | None = None
+    created_at: UTCDateTime = Field(default_factory=utc_now)
+    completed_at: UTCDateTime | None = None
     metadata: dict[str, Any] | None = Field(default_factory=dict)
 
     def all_evidence(self) -> list[EvidenceItem]:
